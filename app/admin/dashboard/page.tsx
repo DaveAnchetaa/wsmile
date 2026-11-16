@@ -44,8 +44,8 @@ const maintenance = [
     title: "X-Ray Unit A4",
     sub: "Calibration overdue by 4 days.",
     action: "Schedule Tech",
-    accent: "border-red-500",
-    actionColor: "text-red-600",
+    accent: "border-primary",
+    actionColor: "text-primary",
   },
   {
     title: "Autoclave Sterilizer",
@@ -57,13 +57,13 @@ const maintenance = [
 ]
 
 const statusStyles: Record<string, string> = {
-  pending: "bg-yellow-100 text-yellow-600 hover:bg-yellow-100",
-  confirmed: "bg-blue-100 text-blue-600 hover:bg-blue-100",
-  in_progress: "bg-purple-100 text-purple-600 hover:bg-purple-100",
-  completed: "bg-green-100 text-green-600 hover:bg-green-100",
-  cancelled: "bg-red-100 text-red-600 hover:bg-red-100",
-  rescheduled: "bg-orange-100 text-orange-600 hover:bg-orange-100",
-  no_show: "bg-gray-200 text-gray-700 hover:bg-gray-200",
+  pending: "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-950/50",
+  confirmed: "bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/50",
+  in_progress: "bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-950/50",
+  completed: "bg-green-100 dark:bg-green-950/40 text-green-600 dark:text-green-300 hover:bg-green-100 dark:hover:bg-green-950/50",
+  cancelled: "bg-destructive/10 text-primary hover:bg-destructive/10",
+  rescheduled: "bg-orange-100 dark:bg-orange-950/40 text-orange-600 dark:text-orange-300 hover:bg-orange-100 dark:hover:bg-orange-950/50",
+  no_show: "bg-muted text-foreground hover:bg-muted",
 }
 
 const statusLabels: Record<string, string> = {
@@ -119,30 +119,30 @@ export default function Page() {
       }).format(dailyRevenue),
       badge: revenuePercentage > yesterdayRevenue ? `+${revenuePercentage}%` : `${revenuePercentage}%`,
       badgeClass: revenuePercentage > yesterdayRevenue
-        ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100"
-        : "bg-red-100 text-red-700 hover:bg-red-100",
+        ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/50"
+        : "bg-destructive/10 text-primary hover:bg-destructive/10",
     },
     {
       label: "New Patients",
       value: newPatients.toString(),
       badge: "This month",
-      badgeClass: "bg-blue-100 text-blue-700 hover:bg-blue-100",
+      badgeClass: "bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/50",
     },
     {
       label: "Completion Rate",
       value: `${completionRate.toFixed(1)}%`,
       badge: completionRate >= 90 ? "Healthy" : "Needs attention",
       badgeClass: completionRate >= 90
-        ? "bg-gray-100 text-gray-600 hover:bg-gray-100"
-        : "bg-yellow-100 text-yellow-700 hover:bg-yellow-100",
+        ? "bg-muted text-muted-foreground hover:bg-muted"
+        : "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-950/50",
     },
     {
       label: "Urgent Alerts",
       value: urgentAlerts.toString().padStart(2, "0"),
       badge: urgentAlerts > 0 ? "Action Required" : "All clear",
       badgeClass: urgentAlerts > 0
-        ? "bg-red-200 text-red-700 hover:bg-red-200"
-        : "bg-gray-100 text-gray-600 hover:bg-gray-100",
+        ? "bg-primary/15 text-primary hover:bg-primary/15"
+        : "bg-muted text-muted-foreground hover:bg-muted",
       danger: urgentAlerts > 0,
     },
   ]
@@ -177,8 +177,8 @@ export default function Page() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-[#f5f6f7]">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+      <SidebarInset className="bg-background">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -190,14 +190,14 @@ export default function Page() {
         <div className="mx-auto flex w-full max-w-[1600px] flex-wrap items-end justify-between gap-4 px-5 pb-6 pt-8 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-sm font-medium text-gray-500">{format(new Date(), "EEEE, MMMM d, yyyy")}</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-900">Dashboard overview</h1>
-              <p className="mt-1 text-sm text-gray-500">
+              <p className="text-sm font-medium text-muted-foreground">{format(new Date(), "EEEE, MMMM d, yyyy")}</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Dashboard overview</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Welcome back, {auth?.name ?? "Dr Joe"}. Here&apos;s today&apos;s clinic activity.
               </p>
             </div>
             <Select value={branch} onValueChange={handleBranchChange}>
-              <SelectTrigger aria-label="Select admin dashboard branch" className="w-44 bg-white">
+              <SelectTrigger aria-label="Select admin dashboard branch" className="w-44 bg-card">
                 <SelectValue placeholder="Select branch" />
               </SelectTrigger>
               <SelectContent>
@@ -220,26 +220,26 @@ export default function Page() {
                 <Card
                   key={stat.label}
                   className={cn(
-                    "flex flex-col gap-3 rounded-lg border border-gray-200 bg-white p-5 shadow-sm",
+                    "flex flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-sm",
                     stat.danger ? "border-l-4 border-l-red-600" : ""
                   )}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className={cn("text-sm", stat.danger ? "font-medium text-red-700" : "text-gray-500")}>{stat.label}</p>
+                    <p className={cn("text-sm", stat.danger ? "font-medium text-primary" : "text-muted-foreground")}>{stat.label}</p>
                     {isFetching ? <Skeleton className="h-5 w-20 rounded-full" /> : <Badge className={stat.badgeClass}>{stat.badge}</Badge>}
                   </div>
-                  {isFetching ? <Skeleton className="h-9 w-32" /> : <p className={cn("text-3xl font-semibold tabular-nums tracking-tight", stat.danger ? "text-red-700" : "text-gray-900")}>{stat.value}</p>}
+                  {isFetching ? <Skeleton className="h-9 w-32" /> : <p className={cn("text-3xl font-semibold tabular-nums tracking-tight", stat.danger ? "text-primary" : "text-foreground")}>{stat.value}</p>}
                 </Card>
               ))}
             </div>
 
             {/* Today's appointments */}
-            <Card className="flex-1 gap-0 overflow-hidden rounded-lg border border-gray-200 bg-white p-0 shadow-sm">
+            <Card className="flex-1 gap-0 overflow-hidden rounded-lg border border-border bg-card p-0 shadow-sm">
               <div className="flex items-center justify-between px-6 py-5 border-b">
                 <h2 className="font-bold text-lg">Today&apos;s Appointment</h2>
                 <Button
                   variant="link"
-                  className="text-red-600 font-semibold text-sm hover:text-red-700 px-0"
+                  className="text-primary font-semibold text-sm hover:text-primary px-0"
                   onClick={() => router.push("/admin/schedule")}
                 >
                   <ListFilter className="size-4" />
@@ -261,7 +261,7 @@ export default function Page() {
                     <TableSkeletonRows columns={4} rows={5} />
                   ) : appointment.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={4} className="py-16 text-center text-gray-500">
+                      <TableCell colSpan={4} className="py-16 text-center text-muted-foreground">
                         No appointments scheduled for today.
                       </TableCell>
                     </TableRow>
@@ -279,10 +279,10 @@ export default function Page() {
                             <span className="font-medium capitalize">{appt.patient.name}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-gray-600">
+                        <TableCell className="text-muted-foreground">
                           {format(new Date(appt.appointment_date), "h:mm a")}
                         </TableCell>
-                        <TableCell className="text-gray-600">
+                        <TableCell className="text-muted-foreground">
                           {appt.doctor ? <div className="flex items-center gap-3">
                             <Avatar>
                               {appt.doctor.image
@@ -294,7 +294,7 @@ export default function Page() {
                           </div> : <span className="text-muted-foreground">Unassigned</span>}
                         </TableCell>
                         <TableCell>
-                          <Badge className={cn("rounded-full capitalize", statusStyles[appt.status] ?? "bg-gray-100 text-gray-600 hover:bg-gray-100")}>
+                          <Badge className={cn("rounded-full capitalize", statusStyles[appt.status] ?? "bg-muted text-muted-foreground hover:bg-muted")}>
                             {statusLabels[appt.status] ?? formatStatus(appt.status)}
                           </Badge>
                         </TableCell>
@@ -310,7 +310,7 @@ export default function Page() {
           {/* Right column                                                 */}
           {/* ------------------------------------------------------------ */}
           <div className="flex min-w-0 flex-col gap-5">
-            <Card className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+            <Card className="rounded-lg border border-border bg-card p-4 shadow-sm">
               <Calendar
                 mode="single"
                 month={date}

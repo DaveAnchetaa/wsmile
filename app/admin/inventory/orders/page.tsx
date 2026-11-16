@@ -266,8 +266,8 @@ export default function OrdersPage() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-gray-100">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b bg-white">
+      <SidebarInset className="bg-muted">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b bg-card">
           <div className="px-4">
             <SidebarTrigger />
           </div>
@@ -287,7 +287,7 @@ export default function OrdersPage() {
               <p className="mt-1 text-muted-foreground">Track supplies across all branches.</p>
             </div>
             <Button
-              className="bg-red-600 font-bold text-white hover:bg-red-700"
+              className="bg-primary font-bold text-primary-foreground hover:bg-primary/90"
               onClick={() => {
                 setEditingOrder(null);
                 setForm(emptyForm);
@@ -300,26 +300,26 @@ export default function OrdersPage() {
           <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Card className="flex-row items-start justify-between border-none p-6 shadow-none">
               <div>
-                <p className="text-sm text-gray-500">ALL ORDERS</p>
+                <p className="text-sm text-muted-foreground">ALL ORDERS</p>
                 <p className="mt-2 text-3xl font-bold">{orders.length}</p>
               </div>
-              <ClipboardList className="size-5 text-blue-600" />
+              <ClipboardList className="size-5 text-blue-600 dark:text-blue-300" />
             </Card>
             <Card className="flex-row items-start justify-between border-none p-6 shadow-none">
               <div>
-                <p className="text-sm text-gray-500">ORDERED</p>
+                <p className="text-sm text-muted-foreground">ORDERED</p>
                 <p className="mt-2 text-3xl font-bold">{orderedCount}</p>
               </div>
-              <Truck className="size-5 text-amber-600" />
+              <Truck className="size-5 text-amber-600 dark:text-amber-300" />
             </Card>
             <Card className="flex-row items-start justify-between border-none p-6 shadow-none">
               <div>
-                <p className="text-sm text-gray-500">RECEIVED</p>
+                <p className="text-sm text-muted-foreground">RECEIVED</p>
                 <p className="mt-2 text-3xl font-bold">
                   {orders.filter((order) => order.status === "received").length}
                 </p>
               </div>
-              <PackageCheck className="size-5 text-emerald-600" />
+              <PackageCheck className="size-5 text-emerald-600 dark:text-emerald-300" />
             </Card>
           </div>
           <Card className="mt-6 overflow-hidden border-none p-0 shadow-none">
@@ -339,7 +339,7 @@ export default function OrdersPage() {
             </div>
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50">
+                <TableRow className="bg-muted/50">
                   <TableHead>Item</TableHead>
                   <TableHead>SKU</TableHead>
                   <TableHead>Quantity</TableHead>
@@ -376,10 +376,10 @@ export default function OrdersPage() {
                         className={cn(
                           "rounded-md",
                           order.status === "received"
-                            ? "bg-emerald-100 text-emerald-700"
+                            ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
                             : order.status === "cancelled"
-                              ? "bg-gray-200 text-gray-600"
-                              : "bg-blue-100 text-blue-700",
+                              ? "bg-muted text-muted-foreground"
+                              : "bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300",
                         )}
                       >
                         {statusLabel(order.status)}
@@ -413,7 +413,7 @@ export default function OrdersPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-red-600"
+                          className="text-primary"
                           onClick={() => void deleteOrder(order)}
                           aria-label={`Delete order for ${order.item_name}`}
                         >
@@ -433,7 +433,7 @@ export default function OrdersPage() {
           <form onSubmit={saveOrder} autoComplete="off" className="grid gap-6">
             <DialogHeader className="pr-8">
               <div className="flex items-start gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-primary">
                   <PackagePlus className="size-5" />
                 </div>
                 <div className="space-y-1">
@@ -476,7 +476,7 @@ export default function OrdersPage() {
               </div>
               {selectedItem && (
                 <div className="rounded-lg border bg-muted/40 px-4 py-3">
-                  <p className="text-sm font-medium text-gray-900">{capitalizeWords(selectedItem.name)}</p>
+                  <p className="text-sm font-medium text-foreground">{capitalizeWords(selectedItem.name)}</p>
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                     <div>
                       <dt className="text-muted-foreground">SKU</dt>
@@ -549,7 +549,7 @@ export default function OrdersPage() {
               <Button
                 type="submit"
                 disabled={saving || !form.sku || !form.quantity}
-                className="bg-red-600 text-white hover:bg-red-700"
+                className="bg-primary text-primary-foreground hover:bg-primary/90"
               >
                 {saving ? "Saving..." : editingOrder ? "Save changes" : "Create order"}
               </Button>
@@ -607,7 +607,7 @@ export default function OrdersPage() {
               <Button type="button" variant="outline" onClick={() => setCombineOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={combining || !combineBranch} className="bg-red-600 text-white hover:bg-red-700">
+              <Button type="submit" disabled={combining || !combineBranch} className="bg-primary text-primary-foreground hover:bg-primary/90">
                 {combining ? "Combining..." : "Combine stock"}
               </Button>
             </DialogFooter>

@@ -30,7 +30,7 @@ import { ScheduleNotificationBell } from "@/components/schedule-notifications"
 
 const treatmentTypes = [
   { label: "Checkup / Clean", color: "bg-blue-500" },
-  { label: "Surgery / Implant", color: "bg-red-500" },
+  { label: "Surgery / Implant", color: "bg-primary" },
   { label: "Orthodontics", color: "bg-amber-400" },
   { label: "Consultation", color: "bg-emerald-500" },
 ]
@@ -71,28 +71,28 @@ const times = [
 
 const treatmentStyles = {
   checkup: {
-    bg: "bg-blue-50",
+    bg: "bg-blue-50 dark:bg-blue-950/40",
     border: "border-l-blue-500",
-    text: "text-blue-900",
-    sub: "text-blue-500",
+    text: "text-blue-900 dark:text-blue-200",
+    sub: "text-blue-500 dark:text-blue-300",
   },
   surgery: {
-    bg: "bg-red-50",
+    bg: "bg-destructive/10",
     border: "border-l-red-500",
-    text: "text-red-900",
-    sub: "text-red-500",
+    text: "text-primary",
+    sub: "text-primary",
   },
   ortho: {
-    bg: "bg-amber-50",
+    bg: "bg-amber-50 dark:bg-amber-950/40",
     border: "border-l-amber-400",
-    text: "text-amber-900",
-    sub: "text-amber-600",
+    text: "text-amber-900 dark:text-amber-200",
+    sub: "text-amber-600 dark:text-amber-300",
   },
   consult: {
-    bg: "bg-emerald-50",
+    bg: "bg-emerald-50 dark:bg-emerald-950/40",
     border: "border-l-emerald-500",
-    text: "text-emerald-900",
-    sub: "text-emerald-600",
+    text: "text-emerald-900 dark:text-emerald-200",
+    sub: "text-emerald-600 dark:text-emerald-300",
   },
 } as const
 
@@ -202,8 +202,8 @@ export default function SchedulePage() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-gray-100">
-        <header className="sticky top-0 z-20 bg-white border-b flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 justify-between">
+      <SidebarInset className="bg-muted">
+        <header className="sticky top-0 z-20 bg-card border-b flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 justify-between">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -231,12 +231,12 @@ export default function SchedulePage() {
             </Card>
 
             <Card className="p-6 border-none shadow-none z-1">
-              <h3 className="font-bold text-sm tracking-wide text-gray-500 mb-4">
+              <h3 className="font-bold text-sm tracking-wide text-muted-foreground mb-4">
                 TREATMENT TYPES
               </h3>
               <div className="flex flex-col gap-3">
                 {treatmentTypes.map((t) => (
-                  <div key={t.label} className="flex items-center gap-2.5 text-sm text-gray-700">
+                  <div key={t.label} className="flex items-center gap-2.5 text-sm text-foreground">
                     <span className={cn("size-2.5 rounded-full shrink-0", t.color)} />
                     {t.label}
                   </div>
@@ -251,7 +251,7 @@ export default function SchedulePage() {
               <div className="flex items-center gap-4 flex-wrap">
               <Button
                 onClick={goToToday}
-                className="bg-red-600 hover:bg-red-700 text-white font-semibold"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
               >
                 Today
               </Button>
@@ -259,7 +259,7 @@ export default function SchedulePage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-gray-500"
+                  className="size-8 text-muted-foreground"
                   onClick={() => shiftWeek(-1)}
                 >
                   <ChevronLeft className="size-4" />
@@ -267,19 +267,19 @@ export default function SchedulePage() {
                 <Button
                   variant="ghost"
                   size="icon"
-                  className="size-8 text-gray-500"
+                  className="size-8 text-muted-foreground"
                   onClick={() => shiftWeek(1)}
                 >
                   <ChevronRight className="size-4" />
                 </Button>
               </div>
-              <span className="font-semibold text-gray-900">
+              <span className="font-semibold text-foreground">
                 {format(weekStart, "MMM d")} - {format(weekEnd, "MMM d, yyyy")}
               </span>
               </div>
-              <div className="flex rounded-lg bg-gray-100 p-1">
-                <Button type="button" size="sm" variant={view === "calendar" ? "secondary" : "ghost"} className={cn("h-8 gap-2", view === "calendar" && "bg-white shadow-sm")} onClick={() => setView("calendar")}><CalendarDays className="size-4" />Calendar</Button>
-                <Button type="button" size="sm" variant={view === "grid" ? "secondary" : "ghost"} className={cn("h-8 gap-2", view === "grid" && "bg-white shadow-sm")} onClick={() => setView("grid")}><LayoutGrid className="size-4" />Grid</Button>
+              <div className="flex rounded-lg bg-muted p-1">
+                <Button type="button" size="sm" variant={view === "calendar" ? "secondary" : "ghost"} className={cn("h-8 gap-2", view === "calendar" && "bg-card shadow-sm")} onClick={() => setView("calendar")}><CalendarDays className="size-4" />Calendar</Button>
+                <Button type="button" size="sm" variant={view === "grid" ? "secondary" : "ghost"} className={cn("h-8 gap-2", view === "grid" && "bg-card shadow-sm")} onClick={() => setView("grid")}><LayoutGrid className="size-4" />Grid</Button>
               </div>
             </div>
 
@@ -287,25 +287,25 @@ export default function SchedulePage() {
               <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-4">
                 {weekDays.map((date) => {
                   const dayAppointments = appointmentsForDay(date)
-                  return <section key={date.toISOString()} className={cn("min-h-56 rounded-xl border bg-gray-50/70 p-3", isSameDay(date, selectedDate) && "border-red-200 bg-red-50/30")}>
-                    <button type="button" onClick={() => setSelectedDate(date)} className="mb-3 flex w-full items-center justify-between border-b pb-2 text-left"><span className="text-sm font-semibold text-gray-700">{format(date, "EEE, MMM d")}</span><span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", isToday(date) ? "bg-red-600 text-white" : "bg-gray-200 text-gray-600")}>{dayAppointments.length}</span></button>
-                    <div className="space-y-2">{isFetching ? <Skeleton className="h-16 w-full" /> : dayAppointments.length ? dayAppointments.map((appt) => <button key={appt.id} type="button" onClick={() => setSelectedSlot({ date, time: appt.scheduledTime, appointments: [appt] })} className={cn("w-full rounded-lg border-l-4 p-3 text-left shadow-sm transition hover:shadow", treatmentStyles[appt.type].bg, treatmentStyles[appt.type].border)}><p className={cn("text-xs font-semibold", treatmentStyles[appt.type].text)}>{appt.scheduledTime}</p><p className={cn("mt-1 truncate text-sm font-medium capitalize", treatmentStyles[appt.type].text)}>{appt.patient}</p><p className={cn("mt-1 truncate text-xs capitalize", treatmentStyles[appt.type].sub)}>{appt.treatment}</p></button>) : <p className="py-3 text-center text-xs text-gray-400">No appointments</p>}</div>
+                  return <section key={date.toISOString()} className={cn("min-h-56 rounded-xl border bg-muted/50 p-3", isSameDay(date, selectedDate) && "border-primary/20 bg-primary/5")}>
+                    <button type="button" onClick={() => setSelectedDate(date)} className="mb-3 flex w-full items-center justify-between border-b pb-2 text-left"><span className="text-sm font-semibold text-foreground">{format(date, "EEE, MMM d")}</span><span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", isToday(date) ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{dayAppointments.length}</span></button>
+                    <div className="space-y-2">{isFetching ? <Skeleton className="h-16 w-full" /> : dayAppointments.length ? dayAppointments.map((appt) => <button key={appt.id} type="button" onClick={() => setSelectedSlot({ date, time: appt.scheduledTime, appointments: [appt] })} className={cn("w-full rounded-lg border-l-4 p-3 text-left shadow-sm transition hover:shadow", treatmentStyles[appt.type].bg, treatmentStyles[appt.type].border)}><p className={cn("text-xs font-semibold", treatmentStyles[appt.type].text)}>{appt.scheduledTime}</p><p className={cn("mt-1 truncate text-sm font-medium capitalize", treatmentStyles[appt.type].text)}>{appt.patient}</p><p className={cn("mt-1 truncate text-xs capitalize", treatmentStyles[appt.type].sub)}>{appt.treatment}</p></button>) : <p className="py-3 text-center text-xs text-muted-foreground">No appointments</p>}</div>
                   </section>
                 })}
               </div>
             ) : <div className="overflow-x-auto">
               <div className="min-w-225">
-                <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b bg-gray-50">
+                <div className="grid grid-cols-[80px_repeat(7,1fr)] border-b bg-muted/50">
                   <div />
                   {weekDays.map((date) => (
                     <div key={date.toISOString()} className="text-center py-4">
-                      <p className="text-xs font-semibold text-gray-400 tracking-wide">
+                      <p className="text-xs font-semibold text-muted-foreground tracking-wide">
                         {format(date, "EEE").toUpperCase()}
                       </p>
                       <p
                         className={cn(
                           "text-lg font-bold",
-                          isToday(date) ? "text-red-600" : "text-gray-900"
+                          isToday(date) ? "text-primary" : "text-foreground"
                         )}
                       >
                         {format(date, "d")}
@@ -319,7 +319,7 @@ export default function SchedulePage() {
                     key={time}
                     className="grid grid-cols-[80px_repeat(7,1fr)] border-b last:border-b-0"
                   >
-                    <div className="text-xs font-medium text-gray-400 px-4 py-4">
+                    <div className="text-xs font-medium text-muted-foreground px-4 py-4">
                       {time}
                     </div>
                     {weekDays.map((date) => {
@@ -337,7 +337,7 @@ export default function SchedulePage() {
                           key={dateKey}
                           className={cn(
                             "border-l p-1.5 min-h-16",
-                            isSameDay(date, selectedDate) && "bg-red-50/30"
+                            isSameDay(date, selectedDate) && "bg-primary/5"
                           )}
                         >
                           {isFetching ? <Skeleton className="min-h-10 w-full opacity-50" /> : firstAppointment && style && (
@@ -365,7 +365,7 @@ export default function SchedulePage() {
                     })}
                   </div>
                 ))}
-                <div className="flex justify-center border-t bg-gray-50 p-3">
+                <div className="flex justify-center border-t bg-muted/50 p-3">
                   <Button
                     type="button"
                     variant="outline"
@@ -399,13 +399,13 @@ export default function SchedulePage() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-3">
-                      <p className="font-semibold text-gray-900 capitalize">{appt.patient}</p>
+                      <p className="font-semibold text-foreground capitalize">{appt.patient}</p>
                       <Badge variant="secondary">{formatStatus(appt.status)}</Badge>
                     </div>
                     <p className="mt-1 text-sm text-muted-foreground capitalize">{appt.treatment}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{appt.scheduledTime}</p>
                     <p className="mt-2 text-xs font-semibold capitalize">Priority: {appt.priority} <span className="font-normal text-muted-foreground">(review suggested)</span></p>
-                    {appt.symptoms ? <div className="mt-2 rounded bg-white/70 p-2 text-xs text-gray-700"><p>Pain: {appt.symptoms.painLevel}/10 · {appt.symptoms.painDuration}</p><p className="mt-1">{[appt.symptoms.swelling && "swelling", appt.symptoms.fever && "fever", appt.symptoms.bleeding && "bleeding", appt.symptoms.injury && "injury", appt.symptoms.brokenTooth && "broken tooth", appt.symptoms.breathingOrSwallowingDifficulty && "breathing/swallowing difficulty"].filter(Boolean).join(", ") || "No listed warning symptoms"}</p>{appt.symptoms.description ? <p className="mt-1">{appt.symptoms.description}</p> : null}</div> : null}
+                    {appt.symptoms ? <div className="mt-2 rounded bg-card/70 p-2 text-xs text-foreground"><p>Pain: {appt.symptoms.painLevel}/10 · {appt.symptoms.painDuration}</p><p className="mt-1">{[appt.symptoms.swelling && "swelling", appt.symptoms.fever && "fever", appt.symptoms.bleeding && "bleeding", appt.symptoms.injury && "injury", appt.symptoms.brokenTooth && "broken tooth", appt.symptoms.breathingOrSwallowingDifficulty && "breathing/swallowing difficulty"].filter(Boolean).join(", ") || "No listed warning symptoms"}</p>{appt.symptoms.description ? <p className="mt-1">{appt.symptoms.description}</p> : null}</div> : null}
                   </div>
                 ))}
               </div>

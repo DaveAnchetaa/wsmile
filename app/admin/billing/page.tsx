@@ -181,11 +181,11 @@ export default function BillingPage() {
 
   const paymentTotal = Object.values(paymentMethodTotals).reduce((total, amount) => total + amount, 0)
   const paymentMethods = [
-    { key: "card", label: "Credit/Debit Card", icon: CreditCard, barColor: "bg-red-700" },
-    { key: "gcash", label: "GCash", icon: Smartphone, barColor: "bg-red-700" },
-    { key: "cash", label: "Cash", icon: Landmark, barColor: "bg-red-700" },
-    { key: "bank_transfer", label: "Bank transfer", icon: Banknote, barColor: "bg-red-700" },
-    { key: "other", label: "Other", icon: MoreHorizontal, barColor: "bg-red-700" },
+    { key: "card", label: "Credit/Debit Card", icon: CreditCard, barColor: "bg-primary" },
+    { key: "gcash", label: "GCash", icon: Smartphone, barColor: "bg-primary" },
+    { key: "cash", label: "Cash", icon: Landmark, barColor: "bg-primary" },
+    { key: "bank_transfer", label: "Bank transfer", icon: Banknote, barColor: "bg-primary" },
+    { key: "other", label: "Other", icon: MoreHorizontal, barColor: "bg-primary" },
   ]
     .map((method) => ({
       ...method,
@@ -274,8 +274,8 @@ export default function BillingPage() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-[#f7f8fa]">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+      <SidebarInset className="bg-background">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -287,11 +287,11 @@ export default function BillingPage() {
         <main className="mx-auto w-full max-w-[1600px] p-3 sm:p-6 lg:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">Finance</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-950">Billing</h1>
-              <p className="mt-1 text-sm text-gray-500">Invoices, payments, and overdue balances</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Finance</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Billing</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Invoices, payments, and overdue balances</p>
             </div>
-            <Button variant="outline" className="border-gray-300 bg-white font-medium" onClick={exportBilling}>
+            <Button variant="outline" className="border-border bg-card font-medium" onClick={exportBilling}>
               <Download className="size-4" /> Export invoices
             </Button>
           </div>
@@ -299,24 +299,24 @@ export default function BillingPage() {
           {/* Summary stat cards */}
           <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
             {summaryStats.map((stat) => (
-              <Card key={stat.label} className="gap-3 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-0">
+              <Card key={stat.label} className="gap-3 rounded-lg border border-border bg-card p-5 shadow-sm ring-0">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium uppercase tracking-wide text-gray-500">{stat.label}</p>
-                  <stat.icon className="size-4 text-gray-400" />
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{stat.label}</p>
+                  <stat.icon className="size-4 text-muted-foreground" />
                 </div>
-                <p className="text-2xl font-semibold tabular-nums tracking-tight text-gray-950">{stat.value}</p>
+                <p className="text-2xl font-semibold tabular-nums tracking-tight text-foreground">{stat.value}</p>
               </Card>
             ))}
           </div>
 
           {/* Invoices */}
-          <Card className="mt-6 gap-0 overflow-hidden rounded-lg border border-gray-200 bg-white p-0 shadow-sm ring-0">
-            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-200 px-5 py-4 lg:px-6">
+          <Card className="mt-6 gap-0 overflow-hidden rounded-lg border border-border bg-card p-0 shadow-sm ring-0">
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-4 lg:px-6">
               <div>
-                <h2 className="font-semibold text-gray-950">Invoices</h2>
-                <p className="mt-0.5 text-xs text-gray-500">{branch === "gateway" ? "Gateway 1" : "SM Branch"} · patient charges and payment status</p>
+                <h2 className="font-semibold text-foreground">Invoices</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">{branch === "gateway" ? "Gateway 1" : "SM Branch"} · patient charges and payment status</p>
               </div>
-              <div className="flex items-center gap-1 rounded-lg bg-gray-100 p-1">
+              <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
                 {tabs.map((tab) => (
                   <Button
                     key={tab}
@@ -326,8 +326,8 @@ export default function BillingPage() {
                     className={cn(
                       "h-8 rounded-md px-3 text-xs font-medium",
                       activeTab === tab
-                        ? "border-gray-200 bg-white text-gray-900 shadow-sm hover:bg-white"
-                        : "text-gray-500 hover:bg-gray-200 hover:text-gray-900"
+                        ? "border-border bg-card text-foreground shadow-sm hover:bg-card"
+                        : "text-muted-foreground hover:bg-muted hover:text-foreground"
                     )}
                   >
                     {tab}
@@ -336,14 +336,14 @@ export default function BillingPage() {
               </div>
               <div className="flex w-full items-center gap-3 sm:w-auto">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     autoComplete="off"
                     value={invoiceSearch}
                     onChange={(event) => setInvoiceSearch(event.target.value)}
                     placeholder="Search invoice ID..."
                     aria-label="Search by invoice ID"
-                    className="w-full border-gray-300 bg-white pl-9 sm:w-48"
+                    className="w-full border-border bg-card pl-9 sm:w-48"
                   />
                 </div>
               </div>
@@ -351,7 +351,7 @@ export default function BillingPage() {
 
             <div className="overflow-x-auto"><Table>
               <TableHeader>
-                <TableRow className="bg-gray-50/80 hover:bg-gray-50/80">
+                <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead>Invoice ID</TableHead>
                   <TableHead>Patient</TableHead>
                   <TableHead>Treatment</TableHead>
@@ -373,24 +373,24 @@ export default function BillingPage() {
                     </TableRow>
                     : filteredBilling.map((inv) => (
                       <TableRow key={inv.id}>
-                        <TableCell className="font-medium text-gray-900 uppercase">#{inv.id}</TableCell>
+                        <TableCell className="font-medium text-foreground uppercase">#{inv.id}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <Avatar className="size-9">
                               {inv.patient.image ? (
                                 <AvatarImage src={inv.patient.image} alt={inv.patient.name} />
                               ) : (
-                                <AvatarFallback className="bg-gray-200 text-xs font-semibold text-gray-600">
+                                <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                                   {getIntial(inv.patient?.name)}
                                 </AvatarFallback>
                               )}
                             </Avatar>
-                            <span className="font-semibold text-gray-900 capitalize">{inv.patient.name}</span>
+                            <span className="font-semibold text-foreground capitalize">{inv.patient.name}</span>
                           </div>
                         </TableCell>
-                        <TableCell className="text-gray-600 capitalize">{inv.appointment.treatment}</TableCell>
-                        <TableCell className="text-gray-600">{format(new Date(inv.appointment.appointment_date), "MMMM dd, yyyy hh:mm a")}</TableCell>
-                        <TableCell className="font-semibold text-gray-900">{inv.bill === null ? "N/A" : <span>{Intl.NumberFormat("en-US", {
+                        <TableCell className="text-muted-foreground capitalize">{inv.appointment.treatment}</TableCell>
+                        <TableCell className="text-muted-foreground">{format(new Date(inv.appointment.appointment_date), "MMMM dd, yyyy hh:mm a")}</TableCell>
+                        <TableCell className="font-semibold text-foreground">{inv.bill === null ? "N/A" : <span>{Intl.NumberFormat("en-US", {
                           style: "currency",
                           currency: "PHP",
                           minimumFractionDigits: 2,
@@ -399,17 +399,17 @@ export default function BillingPage() {
                           inv.bill,
                         )}</span>}
                         </TableCell>
-                        <TableCell className="text-gray-600">{paymentMethodLabel(inv.payment_method)}</TableCell>
+                        <TableCell className="text-muted-foreground">{paymentMethodLabel(inv.payment_method)}</TableCell>
                         <TableCell>
                           {inv.status && (
                             <Badge
                               className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize ${inv.status === "paid"
-                                ? "bg-emerald-50 text-emerald-700"
+                                ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300"
                                 : inv.status === "unpaid"
-                                  ? "bg-amber-50 text-amber-700"
+                                  ? "bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300"
                                   : inv.status === "overdue"
-                                    ? "bg-red-50 text-red-700"
-                                    : "bg-gray-100 text-gray-700"
+                                    ? "bg-destructive/10 text-primary"
+                                    : "bg-muted text-foreground"
                                 }`}
                             >
                               {formatStatus(inv.status)}
@@ -420,7 +420,7 @@ export default function BillingPage() {
                           <Button
                             variant="ghost"
                             size="icon"
-                            className="text-gray-400 hover:text-gray-600"
+                            className="text-muted-foreground hover:text-muted-foreground"
                             onClick={() => openEditInvoice(inv)}
                             aria-label={`Edit invoice ${inv.id}`}
                           >
@@ -433,24 +433,24 @@ export default function BillingPage() {
             </Table></div>
           </Card>
 
-          <Card className="mt-6 gap-5 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-0 lg:p-6">
+          <Card className="mt-6 gap-5 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
               <div>
-                <h2 className="font-semibold text-gray-950">Payment method mix</h2>
-                <p className="mt-0.5 text-xs text-gray-500">Recorded invoice amounts by payment method</p>
+                <h2 className="font-semibold text-foreground">Payment method mix</h2>
+                <p className="mt-0.5 text-xs text-muted-foreground">Recorded invoice amounts by payment method</p>
               </div>
               <div className="grid grid-cols-1 gap-x-10 gap-y-6 md:grid-cols-2">
                 {paymentMethods.map((method) => (
                   <div key={method.label}>
                     <div className="mb-2 flex items-center justify-between gap-4">
                       <div className="flex items-center gap-3">
-                        <method.icon className="size-4 text-gray-500" />
+                        <method.icon className="size-4 text-muted-foreground" />
                         <div>
-                          <p className="text-sm font-medium text-gray-900">{method.label}</p>
+                          <p className="text-sm font-medium text-foreground">{method.label}</p>
                         </div>
                       </div>
-                      <div className="text-right"><p className="text-sm font-semibold tabular-nums text-gray-900">{currency.format(method.amount)}</p><p className="text-xs text-gray-500">{method.percent.toFixed(1)}%</p></div>
+                      <div className="text-right"><p className="text-sm font-semibold tabular-nums text-foreground">{currency.format(method.amount)}</p><p className="text-xs text-muted-foreground">{method.percent.toFixed(1)}%</p></div>
                     </div>
-                    <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
                       <div
                         className={cn("h-full rounded-full", method.barColor)}
                         style={{ width: `${method.percent}%` }}
@@ -473,7 +473,7 @@ export default function BillingPage() {
                 <DialogDescription>Update the invoice amount, status, and payment method.</DialogDescription>
               </DialogHeader>
               <div className="mt-5 grid gap-4">
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-foreground">
                   Amount
                   <Input
                     type="number"
@@ -485,7 +485,7 @@ export default function BillingPage() {
                     placeholder="Leave blank if unpaid"
                   />
                 </label>
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-foreground">
                   Status
                   <Select
                     value={editStatus}
@@ -502,7 +502,7 @@ export default function BillingPage() {
                     </SelectContent>
                   </Select>
                 </label>
-                <label className="text-sm font-medium text-gray-700">
+                <label className="text-sm font-medium text-foreground">
                   Payment method
                   <Select value={editPaymentMethod} onValueChange={setEditPaymentMethod}>
                     <SelectTrigger className="mt-1 w-full">
@@ -515,7 +515,7 @@ export default function BillingPage() {
                 </label>
               </div>
               <DialogFooter className="mt-6">
-                <Button type="submit" disabled={isSaving} className="bg-red-600 text-white hover:bg-red-700">
+                <Button type="submit" disabled={isSaving} className="bg-primary text-primary-foreground hover:bg-primary/90">
                   {isSaving ? "Saving..." : "Save Changes"}
                 </Button>
               </DialogFooter>

@@ -109,7 +109,7 @@ export function AdminUsers() {
                       const currentRole = user.role ?? "patient"
                       const draftRole = draftRoles[user.id] ?? currentRole
                       const changed = draftRole !== currentRole
-                      return <TableRow key={user.id} className={changed ? "bg-amber-50/50" : ""}>
+                      return <TableRow key={user.id} className={changed ? "bg-amber-50/50 dark:bg-amber-950/20" : ""}>
                         <TableCell className="py-2.5 pl-5"><div className="flex items-center gap-2.5"><Avatar className="size-9 rounded-lg"><AvatarFallback className="rounded-lg bg-muted text-xs font-semibold">{initials(user.name)}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate font-medium">{user.name}</p><p className="truncate text-xs text-muted-foreground">{user.email}</p></div></div></TableCell>
                         <TableCell><Badge variant="secondary">{roleLabels[currentRole] ?? currentRole}</Badge></TableCell>
                         <TableCell><Select value={draftRole} onValueChange={(value) => setDraftRoles((current) => ({ ...current, [user.id]: value }))}>
@@ -123,7 +123,7 @@ export function AdminUsers() {
             </Table>
             <div className="flex flex-col gap-1.5 border-t px-4 py-3 text-xs text-muted-foreground sm:flex-row sm:items-center sm:justify-between md:px-5">
               <span>Showing {filteredUsers.length} of {users.length} accounts</span>
-              {roleFilter !== "all" && <button className="text-left font-medium text-red-700 hover:underline" onClick={() => setRoleFilter("all")}>Clear role filter</button>}
+              {roleFilter !== "all" && <button className="text-left font-medium text-primary hover:underline" onClick={() => setRoleFilter("all")}>Clear role filter</button>}
             </div>
           </Card>
         </main>

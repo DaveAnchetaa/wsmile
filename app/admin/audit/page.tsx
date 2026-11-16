@@ -93,17 +93,17 @@ export default function AuditLogsPage() {
       label: "TODAY'S ACTIVITY",
       value: todayActivity.toString(),
       delta: "All audit actions today",
-      deltaColor: "text-emerald-600",
+      deltaColor: "text-emerald-600 dark:text-emerald-300",
       icon: LineChart,
-      iconColor: "text-red-500",
+      iconColor: "text-primary",
     },
     {
       label: "CRITICAL EVENTS (24H)",
       value: criticalEvents.toString(),
       delta: criticalEvents > 0 ? "Requires immediate review" : "No critical events",
-      deltaColor: criticalEvents > 0 ? "text-red-600" : "text-emerald-600",
+      deltaColor: criticalEvents > 0 ? "text-primary" : "text-emerald-600 dark:text-emerald-300",
       icon: AlertTriangle,
-      iconColor: "text-red-500",
+      iconColor: "text-primary",
     },
   ]
 
@@ -170,8 +170,8 @@ export default function AuditLogsPage() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-gray-100">
-        <header className="sticky top-0 z-20 bg-white border border-b flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 justify-between">
+      <SidebarInset className="bg-muted">
+        <header className="sticky top-0 z-20 bg-card border border-b flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 justify-between">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -194,7 +194,7 @@ export default function AuditLogsPage() {
                 Export Logs
               </Button>
               <Button
-                className="bg-red-600 hover:bg-red-700 text-white font-semibold"
+                className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
                 onClick={() => void generateReport()}
                 disabled={reportLoading}
               >
@@ -208,11 +208,11 @@ export default function AuditLogsPage() {
           <Card className="mt-6 p-6 border-none shadow-none">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
-                <p className="text-xs font-semibold text-gray-400 tracking-wide mb-2">
+                <p className="text-xs font-semibold text-muted-foreground tracking-wide mb-2">
                   SEARCH ACTIVITY
                 </p>
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-gray-400" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
                   <Input
                     autoComplete="off"
                     placeholder="ID, name or action..."
@@ -223,11 +223,11 @@ export default function AuditLogsPage() {
                 </div>
               </div>
               <div>
-                <p className="text-xs font-semibold text-gray-400 tracking-wide mb-2">
+                <p className="text-xs font-semibold text-muted-foreground tracking-wide mb-2">
                   ROLE
                 </p>
                 <Select value={role} onValueChange={(value) => updateFilter(() => setRole(value))}>
-                  <SelectTrigger className="w-full font-normal text-gray-700">
+                  <SelectTrigger className="w-full font-normal text-foreground">
                     <SelectValue placeholder="All Roles" />
                   </SelectTrigger>
                   <SelectContent>
@@ -238,11 +238,11 @@ export default function AuditLogsPage() {
                 </Select>
               </div>
               <div>
-                <p className="text-xs font-semibold text-gray-400 tracking-wide mb-2">
+                <p className="text-xs font-semibold text-muted-foreground tracking-wide mb-2">
                   STATUS
                 </p>
                 <Select value={status} onValueChange={(value) => updateFilter(() => setStatus(value))}>
-                  <SelectTrigger className="w-full font-normal text-gray-700">
+                  <SelectTrigger className="w-full font-normal text-foreground">
                     <SelectValue placeholder="All Statuses" />
                   </SelectTrigger>
                   <SelectContent>
@@ -254,11 +254,11 @@ export default function AuditLogsPage() {
                 </Select>
               </div>
               <div>
-                <p className="text-xs font-semibold text-gray-400 tracking-wide mb-2">
+                <p className="text-xs font-semibold text-muted-foreground tracking-wide mb-2">
                   DATE RANGE
                 </p>
                 <Select value={dateRange} onValueChange={(value) => updateFilter(() => setDateRange(value))}>
-                  <SelectTrigger className="w-full font-normal text-gray-700">
+                  <SelectTrigger className="w-full font-normal text-foreground">
                     <SelectValue placeholder="All Time" />
                   </SelectTrigger>
                   <SelectContent>
@@ -287,24 +287,24 @@ export default function AuditLogsPage() {
                   </Button>
                 </div>
                 <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <div className="rounded-lg bg-gray-50 p-3">
+                  <div className="rounded-lg bg-muted/50 p-3">
                     <p className="text-xs text-muted-foreground">Total events</p>
                     <p className="mt-1 text-2xl font-bold">{reportLogs.length}</p>
                   </div>
-                  <div className="rounded-lg bg-red-50 p-3">
+                  <div className="rounded-lg bg-destructive/10 p-3">
                     <p className="text-xs text-muted-foreground">Critical</p>
-                    <p className="mt-1 text-2xl font-bold text-red-700">
+                    <p className="mt-1 text-2xl font-bold text-primary">
                       {reportLogs.filter((log) => log.status === "critical").length}
                     </p>
                   </div>
-                  <div className="rounded-lg bg-gray-50 p-3">
+                  <div className="rounded-lg bg-muted/50 p-3">
                     <p className="text-xs text-muted-foreground">Date range</p>
                     <p className="mt-1 text-sm font-semibold">{dateRange === "all" ? "All time" : dateRange}</p>
                   </div>
                 </div>
                 <div className="mt-6 flex justify-end gap-3">
                   <Button variant="outline" onClick={() => setReportOpen(false)}>Close</Button>
-                  <Button className="bg-red-600 text-white hover:bg-red-700" onClick={() => downloadReport(reportLogs)}>
+                  <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => downloadReport(reportLogs)}>
                     <Download className="size-4" />
                     Download CSV
                   </Button>
@@ -316,7 +316,7 @@ export default function AuditLogsPage() {
           <Card className="mt-6 overflow-hidden border-none shadow-none p-0 gap-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50">
+                <TableRow className="bg-muted/50">
                   <TableHead>Log ID</TableHead>
                   <TableHead>Performed By</TableHead>
                   <TableHead>Role</TableHead>
@@ -338,7 +338,7 @@ export default function AuditLogsPage() {
                 ) : (
                   audit.map((log) => (
                     <TableRow key={log.id}>
-                      <TableCell className="font-medium text-gray-900 uppercase">
+                      <TableCell className="font-medium text-foreground uppercase">
                         #{log.id}
                       </TableCell>
                       <TableCell>
@@ -347,12 +347,12 @@ export default function AuditLogsPage() {
                             {log.admin.image ? (
                               <AvatarImage src={log.admin.image} alt={log.admin.name} />
                             ) : (
-                              <AvatarFallback className="bg-gray-200 text-xs font-semibold text-gray-600">
+                              <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                                 {initialsOf(log.admin?.name)}
                               </AvatarFallback>
                             )}
                           </Avatar>
-                          <span className="font-medium text-gray-900 capitalize">{log.admin.name}</span>
+                          <span className="font-medium text-foreground capitalize">{log.admin.name}</span>
                         </div>
                       </TableCell>
                       <TableCell>
@@ -360,11 +360,11 @@ export default function AuditLogsPage() {
                           className={cn(
                             "rounded-full capitalize",
                             log.admin.role === "admin" &&
-                            "bg-purple-100 text-purple-700 border-purple-200",
+                            "bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800",
                             log.admin.role === "patient" &&
-                            "bg-blue-100 text-blue-700 border-blue-200",
+                            "bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800",
                             log.admin.role === "dentist" &&
-                            "bg-green-100 text-green-700 border-green-200"
+                            "bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800"
                           )}
                         >
                           {log.admin.role}
@@ -376,19 +376,19 @@ export default function AuditLogsPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <p className="text-gray-900 capitalize">{log.user?.name ?? "—"}</p>
+                        <p className="text-foreground capitalize">{log.user?.name ?? "—"}</p>
                       </TableCell>
-                      <TableCell className="text-gray-600">{format(new Date(log.created_at), "MMM d, yyyy")}</TableCell>
+                      <TableCell className="text-muted-foreground">{format(new Date(log.created_at), "MMM d, yyyy")}</TableCell>
                       <TableCell>
                         <Badge
                           className={cn(
                             "rounded-full gap-1.5 border capitalize",
                             log.status === "normal" &&
-                            "bg-green-100 text-green-700 border-green-200",
+                            "bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-300 border-green-200 dark:border-green-800",
                             log.status === "warning" &&
-                            "bg-yellow-100 text-yellow-700 border-yellow-200",
+                            "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300 border-yellow-200 dark:border-yellow-800",
                             log.status === "critical" &&
-                            "bg-red-100 text-red-700 border-red-200"
+                            "bg-destructive/10 text-primary border-primary/20"
                           )}
                         >
                           <span
@@ -396,7 +396,7 @@ export default function AuditLogsPage() {
                               "size-1.5 rounded-full",
                               log.status === "normal" && "bg-green-500",
                               log.status === "warning" && "bg-yellow-500",
-                              log.status === "critical" && "bg-red-500"
+                              log.status === "critical" && "bg-primary"
                             )}
                           />
 
@@ -410,7 +410,7 @@ export default function AuditLogsPage() {
             </Table>
 
             {/* Pagination */}
-            <div className="flex items-center justify-between px-6 py-4 bg-gray-50">
+            <div className="flex items-center justify-between px-6 py-4 bg-muted/50">
               <span className="text-sm text-muted-foreground">
                 Showing {audit.length} of {dataCount} entries
               </span>
@@ -426,7 +426,7 @@ export default function AuditLogsPage() {
                     onClick={() => setPage(index + 1)}
                     className={cn(
                       "size-9",
-                      page === index + 1 && "bg-red-600 hover:bg-red-700"
+                      page === index + 1 && "bg-primary hover:bg-primary/90"
                     )}
                   >
                     {index + 1}
@@ -443,12 +443,12 @@ export default function AuditLogsPage() {
             {summaryStats.map((stat) => (
               <Card key={stat.label} className="p-5 border-none shadow-none">
                 <div className="flex items-center justify-between mb-3">
-                  <p className="text-xs font-semibold text-gray-400 tracking-wide">
+                  <p className="text-xs font-semibold text-muted-foreground tracking-wide">
                     {stat.label}
                   </p>
                   <stat.icon className={`size-4 ${stat.iconColor}`} />
                 </div>
-                <p className="text-3xl font-bold text-gray-900">{stat.value}</p>
+                <p className="text-3xl font-bold text-foreground">{stat.value}</p>
                 <p className={cn("text-xs font-medium mt-1", stat.deltaColor)}>
                   {stat.delta}
                 </p>
@@ -457,23 +457,23 @@ export default function AuditLogsPage() {
 
             <Card className="p-5 border-none shadow-none">
               <div className="flex items-center justify-between mb-3">
-                <p className="text-xs font-semibold text-gray-400 tracking-wide">
+                <p className="text-xs font-semibold text-muted-foreground tracking-wide">
                   MOST ACTIVE USER
                 </p>
-                <UserCog className="size-4 text-red-500" />
+                <UserCog className="size-4 text-primary" />
               </div>
               <div className="flex items-center gap-3">
                 <Avatar className="size-10">
                   {mostActiveUser?.image ? (
                     <AvatarImage src={mostActiveUser.image} alt={mostActiveUser.name} />
                   ) : (
-                    <AvatarFallback className="bg-gray-200 text-xs font-semibold text-gray-600">
+                    <AvatarFallback className="bg-muted text-xs font-semibold text-muted-foreground">
                       {mostActiveUser ? initialsOf(mostActiveUser.name) : "--"}
                     </AvatarFallback>
                   )}
                 </Avatar>
                 <div>
-                  <p className="font-semibold text-gray-900">
+                  <p className="font-semibold text-foreground">
                     {mostActiveUser?.name ?? "No activity yet"}
                   </p>
                   <p className="text-xs text-muted-foreground">

@@ -226,8 +226,8 @@ export default function InventoryPage() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-slate-50/70">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b bg-white px-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+      <SidebarInset className="bg-muted/50">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between border-b bg-card px-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -239,8 +239,8 @@ export default function InventoryPage() {
         <main className="mx-auto w-full max-w-[1600px] p-4 sm:p-6 lg:p-8">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Inventory</h1>
-              <p className="mt-1 text-sm text-slate-500">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">Inventory</h1>
+              <p className="mt-1 text-sm text-muted-foreground">
                 Monitor clinic supplies and manage stock by branch.
               </p>
             </div>
@@ -251,7 +251,7 @@ export default function InventoryPage() {
                 Orders
                 </a>
               </Button>
-              <Button className="h-10 bg-rose-700 text-white hover:bg-rose-800" onClick={() => { setEditingItem(null); setDialogOpen(true) }}>
+              <Button className="h-10 bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => { setEditingItem(null); setDialogOpen(true) }}>
                 <Plus className="size-4" />
                 Add item
               </Button>
@@ -263,18 +263,18 @@ export default function InventoryPage() {
             {summaryStats.map((stat) => (
               <Card
                 key={stat.label}
-                className="flex-row items-center justify-between rounded-lg border bg-white p-4 shadow-sm shadow-slate-200/40"
+                className="flex-row items-center justify-between rounded-lg border bg-card p-4 shadow-sm shadow-foreground/5"
               >
                 <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     {stat.label}
                   </p>
-                  {isFetching ? <Skeleton className="mt-2 h-8 w-20" /> : <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{stat.value}</p>}
+                  {isFetching ? <Skeleton className="mt-2 h-8 w-20" /> : <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{stat.value}</p>}
                 </div>
                 <div
-                  className="flex size-9 shrink-0 items-center justify-center rounded-md bg-slate-100"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted"
                 >
-                  <stat.icon className="size-4 text-slate-600" />
+                  <stat.icon className="size-4 text-muted-foreground" />
                 </div>
               </Card>
             ))}
@@ -284,11 +284,11 @@ export default function InventoryPage() {
             {/* ------------------------------------------------------------ */}
             {/* Left column                                                  */}
             {/* ------------------------------------------------------------ */}
-            <Card className="min-w-0 flex-1 gap-0 overflow-hidden rounded-lg border bg-white p-0 shadow-sm shadow-slate-200/40">
+            <Card className="min-w-0 flex-1 gap-0 overflow-hidden rounded-lg border bg-card p-0 shadow-sm shadow-foreground/5">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-4 sm:px-5">
                 <div>
-                  <h2 className="text-base font-semibold text-slate-900">Current stock</h2>
-                  <p className="mt-0.5 text-xs text-slate-500">{visibleItems.length} {visibleItems.length === 1 ? "item" : "items"} shown</p>
+                  <h2 className="text-base font-semibold text-foreground">Current stock</h2>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{visibleItems.length} {visibleItems.length === 1 ? "item" : "items"} shown</p>
                 </div>
                 <div className="flex w-full items-center gap-2 sm:w-auto">
                   <Select value={categoryFilter} onValueChange={setCategoryFilter}>
@@ -323,7 +323,7 @@ export default function InventoryPage() {
               <div className="overflow-x-auto">
                 <Table className="min-w-[760px]">
                   <TableHeader>
-                    <TableRow className="bg-slate-50/80 hover:bg-slate-50/80">
+                    <TableRow className="bg-muted/50 hover:bg-muted/50">
                     <TableHead>Item Name</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>SKU</TableHead>
@@ -343,19 +343,19 @@ export default function InventoryPage() {
                     const status = getInventoryStatus(item.stock)
                     return (
                     <TableRow key={item.id}>
-                      <TableCell className="font-semibold text-gray-900 max-w-45">
+                      <TableCell className="font-semibold text-foreground max-w-45">
                         {capitalizeWords(item.name.length > 30 ? item.name.slice(0, 30) + "..." : item.name)}
                       </TableCell>
-                      <TableCell className="text-gray-600">{capitalizeWords(item.category)}</TableCell>
-                      <TableCell className="text-gray-600">{item.sku}</TableCell>
+                      <TableCell className="text-muted-foreground">{capitalizeWords(item.category)}</TableCell>
+                      <TableCell className="text-muted-foreground">{item.sku}</TableCell>
                       <TableCell>
-                        <span className="font-semibold text-gray-900">{item.stock}</span>{" "}
-                        <span className="text-gray-500">{item.stock_unit.toUpperCase()}</span>
+                        <span className="font-semibold text-foreground">{item.stock}</span>{" "}
+                        <span className="text-muted-foreground">{item.stock_unit.toUpperCase()}</span>
                       </TableCell>
                       <TableCell>
                         <Badge className={cn(
                           "rounded-md font-semibold",
-                          status === "in_stock" ? "bg-emerald-100 text-emerald-700" : status === "low_stock" ? "bg-amber-100 text-amber-700" : "bg-red-100 text-red-600"
+                          status === "in_stock" ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300" : status === "low_stock" ? "bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300" : "bg-destructive/10 text-primary"
                         )}>
                           {status ==="out_of_stock" ? "OUT OF STOCK" : status === "in_stock" ? "IN STOCK" : "LOW STOCK"}
                         </Badge>
@@ -363,7 +363,7 @@ export default function InventoryPage() {
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-1">
                           <Button variant="ghost" size="icon" onClick={() => openEditDialog(item)} aria-label={`Edit ${item.name}`}><Pencil className="size-4" /></Button>
-                          <Button variant="ghost" size="icon" className="text-red-600 hover:text-red-700" onClick={() => void deleteInventoryItem(item)} aria-label={`Delete ${item.name}`}><Trash2 className="size-4" /></Button>
+                          <Button variant="ghost" size="icon" className="text-primary hover:text-primary" onClick={() => void deleteInventoryItem(item)} aria-label={`Delete ${item.name}`}><Trash2 className="size-4" /></Button>
                         </div>
                       </TableCell>
                     </TableRow>
@@ -379,27 +379,27 @@ export default function InventoryPage() {
             {/* ------------------------------------------------------------ */}
             <div className="flex w-full shrink-0 flex-col gap-4 xl:w-80">
               {/* Low stock alerts */}
-              <Card className="gap-0 rounded-lg border bg-white p-0 shadow-sm shadow-slate-200/40">
+              <Card className="gap-0 rounded-lg border bg-card p-0 shadow-sm shadow-foreground/5">
                 <div className="flex items-center justify-between border-b px-4 py-4">
                   <div className="flex items-center gap-2">
-                    <TriangleAlert className="size-4 text-slate-600" />
-                    <h3 className="text-sm font-semibold text-slate-900">Needs attention</h3>
+                    <TriangleAlert className="size-4 text-muted-foreground" />
+                    <h3 className="text-sm font-semibold text-foreground">Needs attention</h3>
                   </div>
-                  {lowStockAlerts.length > 0 && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">{lowStockAlerts.length}</span>}
+                  {lowStockAlerts.length > 0 && <span className="rounded-full bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 text-xs font-medium text-amber-800 dark:text-amber-300">{lowStockAlerts.length}</span>}
                 </div>
                 <div className="flex flex-col divide-y px-4">
                   {lowStockAlerts.map((alert) => (
                     <div key={alert.name} className="py-3 first:pt-4 last:pb-4">
                       <div className="flex items-start justify-between gap-3">
-                        <p className="text-sm font-medium text-slate-800">{capitalizeWords(alert.name)}</p>
-                        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", alert.level === "CRITICAL" ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800")}>
+                        <p className="text-sm font-medium text-foreground">{capitalizeWords(alert.name)}</p>
+                        <span className={cn("shrink-0 rounded px-1.5 py-0.5 text-[10px] font-semibold tracking-wide", alert.level === "CRITICAL" ? "bg-destructive/10 text-primary" : "bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300")}>
                           {alert.level === "CRITICAL" ? "OUT OF STOCK" : "LOW STOCK"}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500">{alert.sub}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{alert.sub}</p>
                     </div>
                   ))}
-                  {lowStockAlerts.length === 0 && <p className="py-5 text-sm text-slate-500">All tracked items are above the low-stock threshold.</p>}
+                  {lowStockAlerts.length === 0 && <p className="py-5 text-sm text-muted-foreground">All tracked items are above the low-stock threshold.</p>}
                 </div>
               </Card>
             </div>
@@ -479,7 +479,7 @@ export default function InventoryPage() {
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" disabled={isSaving} className="bg-rose-700 text-white hover:bg-rose-800">
+              <Button type="submit" disabled={isSaving} className="bg-primary text-primary-foreground hover:bg-primary/90">
                 {isSaving ? "Saving..." : editingItem ? "Save Changes" : "Add Item"}
               </Button>
             </DialogFooter>

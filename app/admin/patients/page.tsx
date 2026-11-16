@@ -73,10 +73,10 @@ const priorities = [
 ]
 
 const priorityClasses: Record<string, string> = {
-  urgent: "bg-red-100 text-red-700",
-  critical: "bg-amber-100 text-amber-700",
-  moderate: "bg-emerald-100 text-emerald-700",
-  routine: "bg-gray-100 text-gray-700",
+  urgent: "bg-destructive/10 text-primary",
+  critical: "bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300",
+  moderate: "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300",
+  routine: "bg-muted text-foreground",
 }
 
 export default function PatientsPage() {
@@ -283,30 +283,30 @@ export default function PatientsPage() {
       label: "NEW PATIENTS",
       value: newPatients.toString(),
       icon: UserPlus,
-      iconBg: "bg-red-100",
-      iconColor: "text-red-600",
+      iconBg: "bg-destructive/10",
+      iconColor: "text-primary",
     },
     {
       label: "APPOINTMENTS TODAY",
       value: appointmentsToday.toString(),
       icon: CalendarCheck,
-      iconBg: "bg-blue-100",
-      iconColor: "text-blue-600",
+      iconBg: "bg-blue-100 dark:bg-blue-950/40",
+      iconColor: "text-blue-600 dark:text-blue-300",
     },
     {
       label: "RETENTION RATE",
       value: `${retentionRate.toFixed(1)}%`,
       icon: CheckCircle2,
-      iconBg: "bg-emerald-100",
-      iconColor: "text-emerald-600",
+      iconBg: "bg-emerald-100 dark:bg-emerald-950/40",
+      iconColor: "text-emerald-600 dark:text-emerald-300",
     },
   ]
 
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-gray-100">
-        <header className="sticky top-0 z-20 bg-white border border-b flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 justify-between">
+      <SidebarInset className="bg-muted">
+        <header className="sticky top-0 z-20 bg-card border border-b flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 justify-between">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -323,7 +323,7 @@ export default function PatientsPage() {
                 Manage and oversee clinical patient records across all locations.
               </p>
             </div>
-            <Button className="bg-red-600 text-white hover:bg-red-700" onClick={() => setDialogOpen(true)}>
+            <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setDialogOpen(true)}>
               <Plus className="size-4" />
               Add Patient
             </Button>
@@ -331,7 +331,7 @@ export default function PatientsPage() {
 
           <Card className="mt-6 flex-row items-center gap-3 px-4 py-3 flex-wrap border-none shadow-none">
             <div className="relative w-full max-w-72">
-              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-gray-400" />
+              <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 autoComplete="off"
                 value={patientQuery}
@@ -344,7 +344,7 @@ export default function PatientsPage() {
             <Select value={filterStatus} onValueChange={(value) => setFilterStatus(value)}>
               <SelectTrigger className="w-full max-w-48 font-medium">
                 <div className="flex flex-row items-center gap-2">
-                  <ListFilter className="size-4 text-gray-400" />
+                  <ListFilter className="size-4 text-muted-foreground" />
                   <SelectValue placeholder={`Status: ${filterStatus}`} />
                 </div>
               </SelectTrigger>
@@ -367,7 +367,7 @@ export default function PatientsPage() {
           <Card className="mt-6 overflow-hidden border-none shadow-none p-0 gap-0">
             <Table>
               <TableHeader>
-                <TableRow className="bg-gray-50">
+                <TableRow className="bg-muted/50">
                   <TableHead>Patient Name</TableHead>
                   <TableHead>Appointment ID</TableHead>
                   <TableHead>Dentist</TableHead>
@@ -396,26 +396,26 @@ export default function PatientsPage() {
                           <Avatar>
                             {p.patient.image
                               ? <AvatarImage src={p.patient.image} alt={p.patient.name} />
-                              : <AvatarFallback className="bg-gray-200">{getInitial(p.patient.name)}</AvatarFallback>}
+                              : <AvatarFallback className="bg-muted">{getInitial(p.patient.name)}</AvatarFallback>}
                           </Avatar>
                           <div>
-                            <p className="font-medium text-gray-900 capitalize">{p.patient.name}</p>
+                            <p className="font-medium text-foreground capitalize">{p.patient.name}</p>
                             <p className="text-xs text-muted-foreground">{p.patient.email}</p>
                           </div>
                         </div>
                       </TableCell>
-                      <TableCell className="text-gray-600 uppercase">#{p.id}</TableCell>
-                      <TableCell className="text-gray-600 capitalize">{p.doctor?.name ?? "Unassigned — assign dentist"}</TableCell>
-                      <TableCell className="text-gray-600 capitalize">{p.treatment}</TableCell>
-                      <TableCell className="text-gray-600 capitalize">{p.method}</TableCell>
+                      <TableCell className="text-muted-foreground uppercase">#{p.id}</TableCell>
+                      <TableCell className="text-muted-foreground capitalize">{p.doctor?.name ?? "Unassigned — assign dentist"}</TableCell>
+                      <TableCell className="text-muted-foreground capitalize">{p.treatment}</TableCell>
+                      <TableCell className="text-muted-foreground capitalize">{p.method}</TableCell>
                       <TableCell>
-                        <Badge className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize ${priorityClasses[p.priority] ?? "bg-gray-100 text-gray-700"}`}>
+                        <Badge className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize ${priorityClasses[p.priority] ?? "bg-muted text-foreground"}`}>
                           {p.priority || "routine"}
                         </Badge>
                       </TableCell>
                       <TableCell
                         className={cn(
-                          isToday(p.appointment_date) ? "text-red-600 font-medium" : "text-gray-600"
+                          isToday(p.appointment_date) ? "text-primary font-medium" : "text-muted-foreground"
                         )}
                       >
                         {format(new Date(p.appointment_date), "MMMM dd, yyyy hh:mm a")}
@@ -423,20 +423,20 @@ export default function PatientsPage() {
                       <TableCell>
                         <Badge
                           className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize ${p.status === "pending"
-                            ? "bg-yellow-100 text-yellow-600"
+                            ? "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-300"
                             : p.status === "confirmed"
-                              ? "bg-blue-100 text-blue-600"
+                              ? "bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300"
                               : p.status === "in_progress"
-                                ? "bg-purple-100 text-purple-600"
+                                ? "bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300"
                                 : p.status === "completed"
-                                  ? "bg-green-100 text-green-600"
+                                  ? "bg-green-100 dark:bg-green-950/40 text-green-600 dark:text-green-300"
                                   : p.status === "cancelled"
-                                    ? "bg-red-100 text-red-600"
+                                    ? "bg-destructive/10 text-primary"
                                     : p.status === "rescheduled"
-                                      ? "bg-orange-100 text-orange-600"
+                                      ? "bg-orange-100 dark:bg-orange-950/40 text-orange-600 dark:text-orange-300"
                                       : p.status === "no_show"
-                                        ? "bg-gray-200 text-gray-700"
-                                        : "bg-gray-100 text-gray-600"
+                                        ? "bg-muted text-foreground"
+                                        : "bg-muted text-muted-foreground"
                             }`}
                         >
                           {formatStatus(p.status)}
@@ -446,7 +446,7 @@ export default function PatientsPage() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-gray-400 hover:text-gray-600"
+                          className="text-muted-foreground hover:text-muted-foreground"
                           onClick={() => openEditAppointment(p)}
                           aria-label={`Edit appointment ${p.id}`}
                         >
@@ -459,7 +459,7 @@ export default function PatientsPage() {
               </TableBody>
             </Table>
 
-            <div className="flex items-center gap-2 px-6 py-4 bg-gray-50">
+            <div className="flex items-center gap-2 px-6 py-4 bg-muted/50">
               <Button variant="outline" size="icon" className="size-8" onClick={() => setPage(() => page - 1)} disabled={page === 1}>
                 <ChevronDown className="size-4 rotate-90" />
               </Button>
@@ -471,7 +471,7 @@ export default function PatientsPage() {
                   onClick={() => setPage(index + 1)}
                   className={cn(
                     "size-9",
-                    page === index + 1 && "bg-red-600 hover:bg-red-700"
+                    page === index + 1 && "bg-primary hover:bg-primary/90"
                   )}
                 >
                   {index + 1}
@@ -495,11 +495,11 @@ export default function PatientsPage() {
                   <stat.icon className={`size-5 ${stat.iconColor}`} />
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-gray-400 tracking-wide">
+                  <p className="text-xs font-semibold text-muted-foreground tracking-wide">
                     {stat.label}
                   </p>
                   <div className="flex items-baseline gap-2">
-                    <p className="text-2xl font-bold text-gray-900">{stat.value}</p>
+                    <p className="text-2xl font-bold text-foreground">{stat.value}</p>
                   </div>
                 </div>
               </Card>
@@ -533,7 +533,7 @@ export default function PatientsPage() {
                       required={!patientId}
                     />
                     {patientInputFocused && patientSearch.trim().length > 0 && (
-                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-white p-1 shadow-md">
+                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-card p-1 shadow-md">
                         {matchingPatients.map((patient) => (
                           <Button
                             key={patient.id}
@@ -580,7 +580,7 @@ export default function PatientsPage() {
                       required={!doctorId}
                     />
                     {dentistInputFocused && dentistSearch.trim().length > 0 && (
-                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-white p-1 shadow-md">
+                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-card p-1 shadow-md">
                         {matchingDentists.map((dentist) => (
                           <Button
                             key={dentist.id}
@@ -678,11 +678,11 @@ export default function PatientsPage() {
                     </Popover>
                   </div>
                 </label>
-                {formError && <p className="text-sm text-red-600">{formError}</p>}
+                {formError && <p className="text-sm text-primary">{formError}</p>}
               </div>
               <DialogFooter className="mt-6">
                 <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={isSaving || !patientId || !doctorId || !nextVisitDate} className="bg-red-600 text-white hover:bg-red-700">
+                <Button type="submit" disabled={isSaving || !patientId || !doctorId || !nextVisitDate} className="bg-primary text-primary-foreground hover:bg-primary/90">
                   {isSaving ? "Adding..." : "Add Patient"}
                 </Button>
               </DialogFooter>
@@ -713,7 +713,7 @@ export default function PatientsPage() {
                       required={!editDentistId}
                     />
                     {editDentistFocused && editDentistSearch.trim().length > 0 && (
-                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-white p-1 shadow-md">
+                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-card p-1 shadow-md">
                         {editDentistMatches.map((dentist) => (
                           <Button
                             key={dentist.id}
@@ -804,11 +804,11 @@ export default function PatientsPage() {
                     </SelectContent>
                   </Select>
                 </label>
-                {editError && <p className="text-sm text-red-600">{editError}</p>}
+                {editError && <p className="text-sm text-primary">{editError}</p>}
               </div>
               <DialogFooter className="mt-6">
                 <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={isEditing || !editDentistId || !editAppointmentDate} className="bg-red-600 text-white hover:bg-red-700">
+                <Button type="submit" disabled={isEditing || !editDentistId || !editAppointmentDate} className="bg-primary text-primary-foreground hover:bg-primary/90">
                   {isEditing ? "Saving..." : "Save Changes"}
                 </Button>
               </DialogFooter>

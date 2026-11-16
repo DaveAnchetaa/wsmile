@@ -146,8 +146,8 @@ export default function AnalyticsPage() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-[#f7f8fa]">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
+      <SidebarInset className="bg-background">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -159,9 +159,9 @@ export default function AnalyticsPage() {
         <main className="mx-auto w-full max-w-[1600px] p-3 sm:p-6 lg:p-8">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gray-500">Reporting</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-gray-950">Advanced analytics</h1>
-              <p className="mt-1 text-sm text-gray-500">Revenue, patient activity, and treatment outcomes</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Reporting</p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Advanced analytics</h1>
+              <p className="mt-1 text-sm text-muted-foreground">Revenue, patient activity, and treatment outcomes</p>
             </div>
             <div className="flex items-center gap-3">
               <Select value={String(days)} onValueChange={(value) => setDays(Number(value))}>
@@ -176,7 +176,7 @@ export default function AnalyticsPage() {
                   <SelectItem value="365">Last 365 Days</SelectItem>
                 </SelectContent>
               </Select>
-              <Button variant="outline" className="border-gray-300 bg-white font-medium" onClick={exportReport}>
+              <Button variant="outline" className="border-border bg-card font-medium" onClick={exportReport}>
                 <Download className="size-4" />
                 Export Report
               </Button>
@@ -184,32 +184,32 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Summary stat cards */}
-          {error && <p className="mt-6 rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+          {error && <p className="mt-6 rounded-lg bg-destructive/10 p-4 text-sm text-primary">{error}</p>}
           <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {summaryStats.map((stat) => (
-              <Card key={stat.label} className="gap-3 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-0">
+              <Card key={stat.label} className="gap-3 rounded-lg border border-border bg-card p-5 shadow-sm ring-0">
                 <div className="flex items-center justify-between">
-                  <p className="text-xs font-medium tracking-wide text-gray-500">{stat.label}</p>
-                  <stat.icon className="size-4 text-gray-400" />
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground">{stat.label}</p>
+                  <stat.icon className="size-4 text-muted-foreground" />
                 </div>
-                {isLoading ? <Skeleton className="h-8 w-28" /> : <p className="text-2xl font-bold text-gray-900">{stat.value}</p>}
-                {isLoading ? <Skeleton className="h-3 w-24" /> : <p className={cn("text-xs font-medium", stat.deltaPositive ? "text-emerald-700" : "text-red-700")}>{stat.delta}</p>}
+                {isLoading ? <Skeleton className="h-8 w-28" /> : <p className="text-2xl font-bold text-foreground">{stat.value}</p>}
+                {isLoading ? <Skeleton className="h-3 w-24" /> : <p className={cn("text-xs font-medium", stat.deltaPositive ? "text-emerald-700 dark:text-emerald-300" : "text-primary")}>{stat.delta}</p>}
               </Card>
             ))}
           </div>
 
           {/* Revenue trend + demographics */}
           <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,0.8fr)]">
-            <Card className="gap-5 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-0 lg:p-6">
+            <Card className="gap-5 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div><h2 className="font-semibold text-gray-950">Revenue trend</h2><p className="mt-0.5 text-xs text-gray-500">Monthly collections compared with last year</p></div>
-                <div className="flex items-center gap-4 text-xs text-gray-500">
+                <div><h2 className="font-semibold text-foreground">Revenue trend</h2><p className="mt-0.5 text-xs text-muted-foreground">Monthly collections compared with last year</p></div>
+                <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-red-600" />
+                  <span className="size-2 rounded-full bg-primary" />
                   This year
                 </div>
                 <div className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-gray-300" />
+                  <span className="size-2 rounded-full bg-border" />
                   Last year
                 </div>
                 </div>
@@ -219,27 +219,29 @@ export default function AnalyticsPage() {
                   <AreaChart data={revenueData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
                     <defs>
                       <linearGradient id="currentFill" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#dc2626" stopOpacity={0.25} />
-                        <stop offset="100%" stopColor="#dc2626" stopOpacity={0} />
+                        <stop offset="0%" stopColor="var(--primary)" stopOpacity={0.25} />
+                        <stop offset="100%" stopColor="var(--primary)" stopOpacity={0} />
                       </linearGradient>
                     </defs>
                     <XAxis
                       dataKey="month"
                       axisLine={false}
                       tickLine={false}
-                      tick={{ fill: "#9CA3AF", fontSize: 12 }}
+                      tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                     />
                     <Tooltip
                       contentStyle={{
                         borderRadius: 12,
-                        border: "1px solid #e5e7eb",
+                        border: "1px solid var(--border)",
+                        backgroundColor: "var(--popover)",
+                        color: "var(--popover-foreground)",
                         fontSize: 12,
                       }}
                     />
                     <Area
                       type="monotone"
                       dataKey="previous"
-                      stroke="#d1d5db"
+                      stroke="var(--border)"
                       strokeWidth={2}
                       strokeDasharray="4 4"
                       fill="transparent"
@@ -247,7 +249,7 @@ export default function AnalyticsPage() {
                     <Area
                       type="monotone"
                       dataKey="current"
-                      stroke="#dc2626"
+                      stroke="var(--primary)"
                       strokeWidth={2.5}
                       fill="url(#currentFill)"
                     />
@@ -256,8 +258,8 @@ export default function AnalyticsPage() {
               </div>
             </Card>
 
-            <Card className="gap-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-0 lg:p-6">
-              <div><h2 className="font-semibold text-gray-950">Patient age mix</h2><p className="mt-0.5 text-xs text-gray-500">Patients with a recorded age in this period</p></div>
+            <Card className="gap-4 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
+              <div><h2 className="font-semibold text-foreground">Patient age mix</h2><p className="mt-0.5 text-xs text-muted-foreground">Patients with a recorded age in this period</p></div>
 
               <div className="relative h-[220px] mt-4">
                 {isLoading ? <Skeleton className="mx-auto size-[200px] rounded-full" /> : <ResponsiveContainer width="100%" height="100%">
@@ -279,8 +281,8 @@ export default function AnalyticsPage() {
                   </PieChart>
                 </ResponsiveContainer>}
                 {!isLoading ? <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <p className="text-3xl font-bold text-gray-900">{total.toLocaleString()}</p>
-                  <p className="text-xs font-medium text-gray-400 tracking-wide">TOTAL</p>
+                  <p className="text-3xl font-bold text-foreground">{total.toLocaleString()}</p>
+                  <p className="text-xs font-medium text-muted-foreground tracking-wide">TOTAL</p>
                 </div> : null}
               </div>
 
@@ -292,9 +294,9 @@ export default function AnalyticsPage() {
                         className="size-2.5 rounded-full"
                         style={{ backgroundColor: d.color }}
                       />
-                      <span className="text-gray-700">{d.label}</span>
+                      <span className="text-foreground">{d.label}</span>
                     </div>
-                    <span className="text-right text-xs text-gray-500"><span className="font-semibold text-gray-900">{d.value}</span> · {total === 0 ? "0.0" : ((d.value / total) * 100).toFixed(1)}%</span>
+                    <span className="text-right text-xs text-muted-foreground"><span className="font-semibold text-foreground">{d.value}</span> · {total === 0 ? "0.0" : ((d.value / total) * 100).toFixed(1)}%</span>
                   </div>
                 ))}
               </div>}
@@ -303,9 +305,9 @@ export default function AnalyticsPage() {
 
           {/* Treatment popularity + clinical performance */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-            <Card className="gap-5 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-0 lg:p-6">
+            <Card className="gap-5 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
               <div className="flex items-center justify-between mb-1">
-                <h2 className="font-semibold text-gray-950">Treatment popularity</h2>
+                <h2 className="font-semibold text-foreground">Treatment popularity</h2>
                 <Select value={treatmentMetric} onValueChange={(value: "volume" | "percentage") => setTreatmentMetric(value)}>
                   <SelectTrigger className="h-9 font-medium">
                     <SelectValue />
@@ -316,7 +318,7 @@ export default function AnalyticsPage() {
                   </SelectContent>
                 </Select>
               </div>
-              <p className="-mt-4 text-xs text-gray-500 mb-1">
+              <p className="-mt-4 text-xs text-muted-foreground mb-1">
                 Service volume by category
               </p>
 
@@ -324,12 +326,12 @@ export default function AnalyticsPage() {
                 {treatmentChartData.map((t) => (
                   <div key={t.label}>
                     <div className="flex items-center justify-between mb-2">
-                      <p className="font-semibold text-gray-900 capitalize">{t.label}</p>
-                      <p className="font-semibold text-gray-900">{t.displayValue}{treatmentMetric === "percentage" ? "%" : ""}</p>
+                      <p className="font-semibold text-foreground capitalize">{t.label}</p>
+                      <p className="font-semibold text-foreground">{t.displayValue}{treatmentMetric === "percentage" ? "%" : ""}</p>
                     </div>
-                    <div className="h-2.5 rounded-full bg-gray-200 overflow-hidden">
+                    <div className="h-2.5 rounded-full bg-muted overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-red-600"
+                        className="h-full rounded-full bg-primary"
                         style={{ width: `${treatmentChartData.length ? (t.displayValue / (Math.max(...treatmentChartData.map((treatment) => treatment.displayValue)) || 1)) * 100 : 0}%` }}
                       />
                     </div>
@@ -338,9 +340,9 @@ export default function AnalyticsPage() {
               </div>}
             </Card>
 
-            <Card className="gap-5 rounded-lg border border-gray-200 bg-white p-5 shadow-sm ring-0 lg:p-6">
-              <h2 className="font-semibold text-gray-950">Clinical performance</h2>
-              <p className="-mt-4 text-xs text-gray-500 mb-1">
+            <Card className="gap-5 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
+              <h2 className="font-semibold text-foreground">Clinical performance</h2>
+              <p className="-mt-4 text-xs text-muted-foreground mb-1">
                 Top performing practitioners
               </p>
 
@@ -354,14 +356,14 @@ export default function AnalyticsPage() {
                     </Avatar>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between">
-                        <p className="font-semibold text-gray-900 capitalize">{doc.name}</p>
-                        <span className="text-sm font-semibold text-emerald-600 shrink-0">
+                        <p className="font-semibold text-foreground capitalize">{doc.name}</p>
+                        <span className="text-sm font-semibold text-emerald-600 dark:text-emerald-300 shrink-0">
                           {doc.percent.toFixed(1)}% complete
                         </span>
                       </div>
-                      <div className="h-2 rounded-full bg-gray-200 overflow-hidden mt-2">
+                      <div className="h-2 rounded-full bg-muted overflow-hidden mt-2">
                         <div
-                          className="h-full rounded-full bg-red-600"
+                          className="h-full rounded-full bg-primary"
                           style={{ width: `${doc.percent}%` }}
                         />
                       </div>

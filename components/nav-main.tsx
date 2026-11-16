@@ -3,6 +3,7 @@
 import { Collapsible } from "@/components/ui/collapsible"
 import {
   SidebarGroup,
+  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -29,6 +30,7 @@ export function NavMain({
 
   return (
     <SidebarGroup>
+      <SidebarGroupLabel className="sr-only">Admin navigation</SidebarGroupLabel>
       <SidebarMenu>
         {items.map((item) => {
           const isActive =
@@ -43,19 +45,28 @@ export function NavMain({
               defaultOpen={item.isActive}
               className="group/collapsible"
             >
-              <SidebarMenuItem className="py-2">
+              <SidebarMenuItem className="mb-1">
                 <SidebarMenuButton
                   tooltip={item.title}
                   asChild
+                  isActive={isActive}
                   className={cn(
-                    "py-6",
+                    "h-12 rounded-xl px-4 text-sidebar-foreground/75 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
                     isActive &&
-                      "dark:bg-destructive/20 dark:text-destructive bg-red-200 text-red-700"
+                      "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
                   )}
                 >
                   <Link href={item.url}>
                     {item.icon}
-                    <span>{item.title}</span>
+                    <span className="group-data-[collapsible=icon]:hidden">
+                      {item.title}
+                    </span>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="ml-auto size-1.5 rounded-full bg-primary group-data-[collapsible=icon]:hidden"
+                      />
+                    )}
                   </Link>
                 </SidebarMenuButton>
               </SidebarMenuItem>

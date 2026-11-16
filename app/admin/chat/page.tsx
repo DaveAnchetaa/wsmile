@@ -13,8 +13,8 @@ export default async function AdminChatPage() {
   return (
     <SidebarProvider className="h-svh">
       <AppSidebar />
-      <SidebarInset className="flex min-h-0 flex-col bg-[#f5f6f7]">
-        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-gray-200 bg-white px-2">
+      <SidebarInset className="flex min-h-0 flex-col bg-background">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-2">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
