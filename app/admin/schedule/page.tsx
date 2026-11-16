@@ -215,7 +215,7 @@ export default function SchedulePage() {
 
         <div className="flex flex-col items-stretch gap-3 p-3 z-1 sm:gap-6 sm:p-6 lg:flex-row lg:items-start">
           <div className="flex w-full shrink-0 flex-col gap-3 z-1 sm:gap-6 lg:w-95">
-            <Card className="p-4 border-none shadow-none">
+            <Card className="rounded-xl border border-border bg-card p-3 shadow-sm dark:bg-black sm:p-4">
               <Calendar
                 mode="single"
                 selected={selectedDate}

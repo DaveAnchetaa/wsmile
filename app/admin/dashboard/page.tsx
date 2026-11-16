@@ -310,7 +310,7 @@ export default function Page() {
           {/* Right column                                                 */}
           {/* ------------------------------------------------------------ */}
           <div className="flex min-w-0 flex-col gap-5">
-            <Card className="rounded-lg border border-border bg-card p-4 shadow-sm">
+            <Card className="rounded-xl border border-border bg-card p-3 shadow-sm dark:bg-black sm:p-4">
               <Calendar
                 mode="single"
                 month={date}
