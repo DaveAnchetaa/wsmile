@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Card } from "@/components/ui/card"
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
@@ -51,10 +52,14 @@ type PatientProfile = {
   created_at: string
 }
 
-type DentistOption = {
+type AdminUserOption = {
   id: string
   name: string
+  image: string | null
+  role: string | null
 }
+
+type DentistOption = Pick<AdminUserOption, "id" | "name" | "image">
 
 type PatientAppointment = {
   id: string
@@ -68,10 +73,6 @@ type PatientAppointment = {
 }
 
 const treatments = ["Checkup / Clean", "Consultation", "Orthodontics", "Surgery / Implant"]
-const methods = [
-  { value: "in-person", label: "In person" },
-  { value: "online", label: "Online" },
-]
 const appointmentTimes = Array.from({ length: 25 }, (_, index) => {
   const minutes = 7 * 60 + index * 30
   const hours = Math.floor(minutes / 60)
@@ -106,6 +107,10 @@ function dateValue(value: string) {
   return year && month && day ? new Date(year, month - 1, day) : undefined
 }
 
+function getInitials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "D"
+}
+
 export default function StandalonePatientProfilePage() {
   const { id } = useParams<{ id: string }>()
   const [patient, setPatient] = useState<PatientProfile | null>(null)
@@ -119,7 +124,6 @@ export default function StandalonePatientProfilePage() {
   const [appointmentDentist, setAppointmentDentist] = useState("")
   const [appointmentBranch, setAppointmentBranch] = useState<AdminBranch>(DEFAULT_ADMIN_BRANCH)
   const [appointmentTreatment, setAppointmentTreatment] = useState(treatments[0])
-  const [appointmentMethod, setAppointmentMethod] = useState("in-person")
   const [datePickerOpen, setDatePickerOpen] = useState(false)
 
   useEffect(() => {
@@ -127,15 +131,15 @@ export default function StandalonePatientProfilePage() {
 
     async function loadProfile() {
       try {
-        const [profileResponse, appointmentsResponse, dentistsResponse] = await Promise.all([
+        const [profileResponse, appointmentsResponse, usersResponse] = await Promise.all([
           fetch(`/api/admin/patient/${encodeURIComponent(id)}`, { cache: "no-store" }),
           fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" }),
-          fetch("/api/admin/user?role=dentist", { cache: "no-store" }),
+          fetch("/api/admin/users", { cache: "no-store" }),
         ])
-        const [profileResult, appointmentsResult, dentistsResult] = await Promise.all([
+        const [profileResult, appointmentsResult, usersResult] = await Promise.all([
           profileResponse.json(),
           appointmentsResponse.json(),
-          dentistsResponse.json(),
+          usersResponse.json(),
         ])
 
         if (!profileResponse.ok || !profileResult.data) {
@@ -144,14 +148,17 @@ export default function StandalonePatientProfilePage() {
         if (!appointmentsResponse.ok || !Array.isArray(appointmentsResult.data)) {
           throw new Error(appointmentsResult.error || "Unable to load patient schedule.")
         }
-        if (!dentistsResponse.ok || !Array.isArray(dentistsResult.data)) {
-          throw new Error(dentistsResult.error || "Unable to load dentists.")
+        if (!usersResponse.ok || !Array.isArray(usersResult.users)) {
+          throw new Error(usersResult.error || "Unable to load dentist accounts.")
         }
+        const availableDentists = (usersResult.users as AdminUserOption[])
+          .filter((user) => user.role === "dentist")
+          .map(({ id, name, image }) => ({ id, name, image }))
         if (!active) return
         setPatient(profileResult.data)
         setAppointments(appointmentsResult.data)
-        setDentists(dentistsResult.data)
-        setAppointmentDentist(dentistsResult.data[0]?.id ?? "")
+        setDentists(availableDentists)
+        setAppointmentDentist("")
       } catch (error) {
         if (!active) return
         const message = error instanceof Error ? error.message : "Unable to load patient profile."
@@ -208,7 +215,7 @@ export default function StandalonePatientProfilePage() {
           doctor: appointmentDentist,
           branch: appointmentBranch,
           treatment: appointmentTreatment,
-          method: appointmentMethod,
+          method: "in-person",
           priority: "routine",
           appointment_date: localDateTime.toISOString(),
         }),
@@ -220,7 +227,6 @@ export default function StandalonePatientProfilePage() {
 
       toast.success("Appointment scheduled.")
       setAppointmentDate("")
-      setAppointmentMethod("in-person")
       try {
         await refreshSchedule()
       } catch (refreshError) {
@@ -412,15 +418,30 @@ export default function StandalonePatientProfilePage() {
                     <div className="space-y-2">
                       <Label htmlFor="appointment-dentist">Dentist</Label>
                       <Select value={appointmentDentist} onValueChange={setAppointmentDentist} required>
-                        <SelectTrigger id="appointment-dentist" className="w-full">
-                          <SelectValue placeholder="Choose a dentist" />
+                        <SelectTrigger id="appointment-dentist" className="w-full" disabled={dentists.length === 0}>
+                          <SelectValue placeholder={dentists.length ? "Choose a dentist" : "No dentist accounts available"} />
                         </SelectTrigger>
                         <SelectContent>
                           {dentists.map((dentist) => (
-                            <SelectItem key={dentist.id} value={dentist.id}>{dentist.name}</SelectItem>
+                            <SelectItem key={dentist.id} value={dentist.id}>
+                              <Avatar className="size-7">
+                                <AvatarImage src={dentist.image ?? undefined} alt={dentist.name} />
+                                <AvatarFallback>{getInitials(dentist.name)}</AvatarFallback>
+                              </Avatar>
+                              <span>{dentist.name}</span>
+                            </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
+                      {dentists.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">
+                          Add a dentist account or change a user’s role in{" "}
+                          <Link href="/admin/users" className="underline underline-offset-4 hover:text-foreground">
+                            Admin → Users
+                          </Link>
+                          .
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-2">
@@ -489,18 +510,6 @@ export default function StandalonePatientProfilePage() {
                           </SelectContent>
                         </Select>
                       </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label htmlFor="appointment-method">Visit type</Label>
-                      <Select value={appointmentMethod} onValueChange={setAppointmentMethod}>
-                        <SelectTrigger id="appointment-method" className="w-full"><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {methods.map((method) => (
-                            <SelectItem key={method.value} value={method.value}>{method.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
                     </div>
 
                     <Input type="hidden" name="patientId" value={patient.id} readOnly />
