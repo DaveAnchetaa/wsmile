@@ -29,6 +29,13 @@
       "when": 1794832626999,
       "tag": "0003_clinic-patient-contact-photo",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794837298734,
+      "tag": "0004_clinic-patient-dental-chart",
+      "breakpoints": true
     }
   ]
 }

@@ -280,7 +280,8 @@ export const dentalChart = pgTable(
   "dental_chart",
   {
     id: text("id").primaryKey(),
-    patientId: text("patient_id").references(() => user.id, { onDelete: "cascade" }).notNull(),
+    patientId: text("patient_id").references(() => user.id, { onDelete: "cascade" }),
+    clinicPatientId: text("clinic_patient_id").references(() => clinicPatient.id, { onDelete: "restrict" }),
     toothNumber: integer("tooth_number").notNull(),
     surface: text("surface").notNull(),
     condition: text("condition").notNull(),
@@ -290,7 +291,13 @@ export const dentalChart = pgTable(
   },
   (table) => [
     unique("dental_chart_patient_tooth_surface_unique").on(table.patientId, table.toothNumber, table.surface),
+    unique("dental_chart_clinic_patient_tooth_surface_unique").on(table.clinicPatientId, table.toothNumber, table.surface),
     index("dental_chart_patient_id_idx").on(table.patientId),
+    index("dental_chart_clinic_patient_id_idx").on(table.clinicPatientId),
+    check(
+      "dental_chart_single_patient_source_check",
+      sql`(${table.patientId} IS NOT NULL AND ${table.clinicPatientId} IS NULL) OR (${table.patientId} IS NULL AND ${table.clinicPatientId} IS NOT NULL)`,
+    ),
   ],
 );
 

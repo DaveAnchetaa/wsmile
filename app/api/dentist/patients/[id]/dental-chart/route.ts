@@ -4,18 +4,15 @@ import { headers } from "next/headers"
 import { NextResponse } from "next/server"
 import { dentistCanAccessPatient } from "../access"
 import { logAdminAction } from "@/app/api/admin/audit-log"
+import {
+  DENTAL_CHART_CONDITIONS,
+  DENTAL_CHART_SURFACES,
+  DENTAL_CHART_TOOTH_NUMBERS,
+} from "@/lib/dental/chart-options"
 
-const toothNumbers = new Set([
-  11, 12, 13, 14, 15, 16, 17, 18, 21, 22, 23, 24, 25, 26, 27, 28,
-  31, 32, 33, 34, 35, 36, 37, 38, 41, 42, 43, 44, 45, 46, 47, 48,
-  51, 52, 53, 54, 55, 61, 62, 63, 64, 65, 71, 72, 73, 74, 75, 81, 82, 83, 84, 85,
-])
-const conditions = new Set([
-  "decayed", "missing", "bridge", "reset", "attrition", "mobile", "partial", "extraction",
-  "caries", "filled", "implant", "abutment", "abrasion", "abfraction", "impacted",
-  "unerupted", "rct", "healthy",
-])
-const surfaces = new Set(["mesial", "distal", "buccal", "lingual", "occlusal"])
+const toothNumbers = DENTAL_CHART_TOOTH_NUMBERS
+const conditions = new Set<string>(DENTAL_CHART_CONDITIONS.map(({ key }) => key))
+const surfaces = new Set<string>(DENTAL_CHART_SURFACES)
 
 async function getContext(params: Promise<{ id: string }>) {
   const session = await auth.api.getSession({ headers: await headers() })

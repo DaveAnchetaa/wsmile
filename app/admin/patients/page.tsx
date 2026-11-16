@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { format } from "date-fns"
 import Image from "next/image"
+import Link from "next/link"
 import { CalendarDays, ImagePlus, Search, UserRound, UserRoundPlus, Users } from "lucide-react"
 import { toast } from "sonner"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -251,9 +252,12 @@ export default function PatientsPage() {
                   </TableRow>
                 ) : (
                   patients.map((patient) => (
-                    <TableRow key={patient.id}>
+                    <TableRow key={patient.id} className="cursor-pointer hover:bg-muted/40">
                       <TableCell>
-                        <div className="flex items-center gap-3">
+                        <Link
+                          href={`/admin/patients/${encodeURIComponent(patient.id)}`}
+                          className="flex items-center gap-3 rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        >
                           <div className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
                             {patient.photo_url ? (
                               <Image
@@ -268,7 +272,7 @@ export default function PatientsPage() {
                             )}
                           </div>
                           <span className="font-medium text-foreground">{patient.name}</span>
-                        </div>
+                        </Link>
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {patient.email || "Not provided"}
