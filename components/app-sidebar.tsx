@@ -126,14 +126,14 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarContent>
         <NavMain items={data.navMain} />
       </SidebarContent>
-      <SidebarFooter className="gap-2 p-4">
+      <SidebarFooter className="gap-1 p-2">
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton
               aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
               aria-pressed={isDark}
               onClick={() => setTheme(isDark ? "light" : "dark")}
-              className="h-12 rounded-xl border border-sidebar-border bg-transparent px-3 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              className="h-11 rounded-xl border border-sidebar-border bg-transparent px-3 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
             >
               <ThemeIcon className="size-4" />
               <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
