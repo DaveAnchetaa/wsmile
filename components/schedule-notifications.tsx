@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { useState } from "react"
 import { Bell, CalendarDays, Clock } from "lucide-react"
 import { format } from "date-fns"
 import { Button } from "@/components/ui/button"
@@ -18,47 +18,25 @@ type AppNotification = {
 
 export function ScheduleNotificationBell() {
   const [open, setOpen] = useState(false)
-  const [notifications, setNotifications] = useState<AppNotification[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState("")
+  const [notifications, setNotifications] = useState<AppNotification[]>([
+    {
+      id: "demo-notification-1",
+      title: "Upcoming appointment",
+      message: "Ava Santos has a checkup and cleaning scheduled.",
+      appointment_date: "2026-01-16T09:00:00.000Z",
+      scheduled_for: "2026-01-15T09:00:00.000Z",
+      created_at: "2026-01-15T09:00:00.000Z",
+      read_at: null,
+    },
+  ])
   const unreadCount = notifications.filter((notification) => !notification.read_at).length
 
-  const refresh = useCallback(async () => {
-    try {
-      const response = await fetch("/api/notifications", { cache: "no-store" })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error ?? "Unable to load notifications")
-      setNotifications(data.notifications ?? [])
-      setError("")
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to load notifications")
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    void refresh()
-    const interval = window.setInterval(() => void refresh(), 30_000)
-    return () => window.clearInterval(interval)
-  }, [refresh])
-
-  async function markAllRead() {
-    const response = await fetch("/api/notifications", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ markAll: true }),
-    })
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      setError(data.error ?? "Unable to update notifications")
-      return
-    }
+  function markAllRead() {
     setNotifications((current) => current.map((notification) => ({ ...notification, read_at: notification.read_at ?? new Date().toISOString() })))
   }
 
   return <>
-    <Button type="button" variant="ghost" size="icon" aria-label={`View notifications${unreadCount ? ` (${unreadCount} unread)` : ""}`} className="relative text-gray-600" onClick={() => { setOpen(true); void refresh() }}>
+    <Button type="button" variant="ghost" size="icon" aria-label={`View notifications${unreadCount ? ` (${unreadCount} unread)` : ""}`} className="relative text-gray-600" onClick={() => setOpen(true)}>
       <Bell className="size-5" />
       {unreadCount ? <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-red-600 text-[10px] font-semibold text-white">{unreadCount > 9 ? "9+" : unreadCount}</span> : null}
     </Button>
@@ -68,13 +46,12 @@ export function ScheduleNotificationBell() {
           <div className="flex items-center justify-between gap-3 pr-6">
             <div>
               <DialogTitle>Notifications</DialogTitle>
-              <DialogDescription>Appointment reminders are created automatically for the day before each visit.</DialogDescription>
+              <DialogDescription>Demo notifications only. Changes are not saved.</DialogDescription>
             </div>
-            <Button type="button" variant="outline" size="sm" disabled={!unreadCount} onClick={() => void markAllRead()}>Mark all read</Button>
+            <Button type="button" variant="outline" size="sm" disabled={!unreadCount} onClick={markAllRead}>Mark all read</Button>
           </div>
         </DialogHeader>
-        {error ? <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p> : null}
-        {loading ? <p className="py-8 text-center text-sm text-gray-500">Loading notifications...</p> : notifications.length ? <div className="space-y-3">
+        {notifications.length ? <div className="space-y-3">
           {notifications.map((notification) => <article key={notification.id} className={`flex gap-3 rounded-xl border p-4 ${notification.read_at ? "border-gray-200 bg-white" : "border-red-200 bg-red-50/40"}`}>
             <span className={`flex size-10 shrink-0 items-center justify-center rounded-full ${notification.read_at ? "bg-gray-100 text-gray-500" : "bg-red-100 text-red-600"}`}><Bell className="size-5" /></span>
             <div className="min-w-0 flex-1">

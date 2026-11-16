@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { NavUser } from "@/components/nav-user";
 import {
@@ -50,7 +50,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows";
+import { mockInventoryItems, mockInventoryOrders } from "@/app/lib/admin-mock-data";
 
 type OrderStatus = "ordered" | "received" | "cancelled";
 type Order = {
@@ -90,92 +90,64 @@ const branches = [
 ];
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [inventoryItems, setInventoryItems] = useState<InventoryOption[]>([]);
+  const [orders, setOrders] = useState<Order[]>(() =>
+    mockInventoryOrders.map((order) => ({ ...order })),
+  );
+  const [inventoryItems] = useState<InventoryOption[]>(() => {
+    const items = new Map<string, InventoryOption>();
+    mockInventoryItems.forEach((item) => {
+      const existing = items.get(item.sku);
+      if (existing) {
+        if (!existing.branches.includes(item.branch)) existing.branches.push(item.branch);
+        return;
+      }
+      items.set(item.sku, {
+        name: item.name,
+        sku: item.sku,
+        category: item.category,
+        stock_unit: item.stock_unit,
+        branches: [item.branch],
+      });
+    });
+    return [...items.values()];
+  });
   const [filter, setFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [form, setForm] = useState<OrderForm>(emptyForm);
-  const [saving, setSaving] = useState(false);
+  const saving = false;
   const [combineOpen, setCombineOpen] = useState(false);
   const [combiningOrder, setCombiningOrder] = useState<Order | null>(null);
   const [combineBranch, setCombineBranch] = useState("");
   const [combineQuantity, setCombineQuantity] = useState("");
-  const [combining, setCombining] = useState(false);
-  const [isFetching, setIsFetching] = useState(false);
-  const activeFetches = useRef(0);
-
-  const loadOrders = async () => {
-    activeFetches.current += 1;
-    setIsFetching(true);
-
-    try {
-      const [ordersResponse, inventoryResponse] = await Promise.all([
-        fetch("/api/admin/inventory/orders"),
-        fetch("/api/admin/inventory"),
-      ]);
-      const ordersResult = await ordersResponse.json();
-      const inventoryResult = await inventoryResponse.json();
-      if (!ordersResponse.ok) throw new Error(ordersResult.error || "Unable to load orders.");
-      if (!inventoryResponse.ok) throw new Error(inventoryResult.error || "Unable to load inventory.");
-      setOrders(ordersResult.data ?? []);
-      const uniqueItems = new Map<string, InventoryOption>();
-      (inventoryResult.data ?? []).forEach((item: InventoryOption & { branch?: string }) => {
-        if (!item.sku) return;
-        const existing = uniqueItems.get(item.sku);
-        if (existing) {
-          if (item.branch && !existing.branches.includes(item.branch)) existing.branches.push(item.branch);
-          return;
-        }
-        uniqueItems.set(item.sku, {
-          name: item.name,
-          sku: item.sku,
-          category: item.category ?? "",
-          stock_unit: item.stock_unit ?? "units",
-          branches: item.branch ? [item.branch] : [],
-        });
-      });
-      setInventoryItems([...uniqueItems.values()].sort((first, second) => first.name.localeCompare(second.name)));
-    } finally {
-      activeFetches.current -= 1;
-      setIsFetching(activeFetches.current > 0);
-    }
-  };
-
-  useEffect(() => {
-    Promise.resolve()
-      .then(() => loadOrders())
-      .catch((loadError) => toast.error(loadError instanceof Error ? loadError.message : "Unable to load orders."));
-  }, []);
-
-  const saveOrder = async (event: FormEvent<HTMLFormElement>) => {
+  const combining = false;
+  const saveOrder = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setSaving(true);
-    try {
-      const response = await fetch("/api/admin/inventory/orders", {
-        method: editingOrder ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          quantity: Number(form.quantity),
-          branch: editingOrder?.branch ?? null,
-          combined_quantity: editingOrder?.combined_quantity ?? 0,
-          ...(editingOrder ? { id: editingOrder.id } : {}),
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Unable to save order.");
-      await loadOrders();
-      setDialogOpen(false);
-      setEditingOrder(null);
-      setForm(emptyForm);
-      toast.success(editingOrder ? "Order updated." : "Order added.");
-    } catch (saveError) {
-      toast.error(saveError instanceof Error ? saveError.message : "Unable to save order.");
-    } finally {
-      setSaving(false);
+    const item = inventoryItems.find((option) => option.sku === form.sku);
+    const quantity = Number(form.quantity);
+    if (!item || !Number.isInteger(quantity) || quantity < 1) {
+      toast.error("Choose an item and enter a valid quantity.");
+      return;
     }
+    const order: Order = {
+      id: editingOrder?.id ?? `demo-order-${Date.now()}`,
+      item_name: item.name,
+      sku: item.sku,
+      quantity,
+      combined_quantity: editingOrder?.combined_quantity ?? 0,
+      status: form.status,
+      branch: editingOrder?.branch ?? item.branches[0] ?? "sm",
+      created_at: editingOrder?.created_at ?? new Date().toISOString(),
+    };
+    setOrders((current) =>
+      editingOrder
+        ? current.map((existing) => existing.id === editingOrder.id ? order : existing)
+        : [order, ...current],
+    );
+    setDialogOpen(false);
+    setEditingOrder(null);
+    setForm(emptyForm);
+    toast.success(editingOrder ? "Demo order updated." : "Demo order added. Changes are not saved.");
   };
 
   const deleteOrder = async (order: Order) => {
@@ -185,19 +157,9 @@ export default function OrdersPage() {
     });
   };
 
-  const removeOrder = async (order: Order) => {
-    const response = await fetch("/api/admin/inventory/orders", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: order.id, branch: order.branch }),
-    });
-    if (!response.ok) {
-      const result = await response.json();
-      toast.error(result.error || "Unable to delete order.");
-      return;
-    }
-    await loadOrders();
-    toast.success("Order deleted.");
+  const removeOrder = (order: Order) => {
+    setOrders((current) => current.filter((existing) => existing.id !== order.id));
+    toast.success("Demo order removed. Changes are not saved.");
   };
 
   const openCombine = (order: Order) => {
@@ -211,33 +173,26 @@ export default function OrdersPage() {
     setCombineOpen(true);
   };
 
-  const combineOrder = async (event: FormEvent<HTMLFormElement>) => {
+  const combineOrder = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!combiningOrder) return;
-    setCombining(true);
-    try {
-      const response = await fetch("/api/admin/inventory/orders", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          action: "combine",
-          id: combiningOrder.id,
-          destinationBranch: combineBranch,
-          quantity: Number(combineQuantity),
-        }),
-      });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Unable to combine order.");
-      await loadOrders();
-      setCombineOpen(false);
-      setCombiningOrder(null);
-      toast.success("Stock combined into the selected branch.");
-    } catch (combineError) {
-      toast.error(combineError instanceof Error ? combineError.message : "Unable to combine order.");
-    } finally {
-      setCombining(false);
+    const quantity = Number(combineQuantity);
+    if (!combineBranch || !Number.isInteger(quantity) || quantity < 1 || quantity > combiningOrder.quantity - combiningOrder.combined_quantity) {
+      toast.error("Choose a destination branch and a valid quantity.");
+      return;
     }
+    setOrders((current) => current.map((order) => {
+      if (order.id !== combiningOrder.id) return order;
+      const combined_quantity = order.combined_quantity + quantity;
+      return {
+        ...order,
+        combined_quantity,
+        status: combined_quantity === order.quantity ? "received" : order.status,
+      };
+    }));
+    setCombineOpen(false);
+    setCombiningOrder(null);
+    toast.success("Demo stock allocation updated. Changes are not saved.");
   };
 
   const openEdit = (order: Order) => {
@@ -284,7 +239,7 @@ export default function OrdersPage() {
                 </a>
               </Button>
               <h1 className="text-2xl font-bold">Purchase Orders</h1>
-              <p className="mt-1 text-muted-foreground">Track supplies across all branches.</p>
+              <p className="mt-1 text-muted-foreground">Demo purchase orders across both branches. Changes are not saved.</p>
             </div>
             <Button
               className="bg-primary font-bold text-primary-foreground hover:bg-primary/90"
@@ -351,9 +306,7 @@ export default function OrdersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isFetching ? (
-                  <TableSkeletonRows columns={8} rows={7} />
-                ) : visibleOrders.length === 0 ? (
+                {visibleOrders.length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={8}
@@ -441,7 +394,7 @@ export default function OrdersPage() {
                     {editingOrder ? "Edit purchase order" : "New purchase order"}
                   </DialogTitle>
                   <DialogDescription>
-                    Orders are created from the inventory catalog. Combine the order later to add stock to a branch.
+                    Demo orders use the inventory catalog. Combining stock only changes this page.
                   </DialogDescription>
                 </div>
               </div>

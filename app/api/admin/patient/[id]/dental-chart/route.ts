@@ -1,5 +1,4 @@
 import { randomUUID } from "crypto"
-import { logAdminAction } from "@/app/api/admin/audit-log"
 import {
   DENTAL_CHART_CONDITIONS,
   DENTAL_CHART_SURFACES,
@@ -112,7 +111,6 @@ export async function PUT(
       .single()
     if (error) throw error
 
-    await logAdminAction(`Updated standalone patient dental chart (${id})`)
     return NextResponse.json({ success: true, tooth: data })
   } catch (error) {
     console.error("Unable to save standalone patient dental chart", error)

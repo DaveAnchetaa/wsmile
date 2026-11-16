@@ -1,5 +1,5 @@
 "use client"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Calendar, Download, Wallet, Users, CheckCircle2, Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { getAdminBranch } from "@/app/lib/admin-branch"
+import { mockAnalytics } from "@/app/lib/admin-mock-data"
 import {
   AreaChart,
   Area,
@@ -50,14 +50,6 @@ type AnalyticsData = {
   clinicalPerformance: { name: string; image: string | null; completed: number; total: number; percent: number }[]
 }
 
-const emptyAnalytics: AnalyticsData = {
-  summary: { revenue: 0, previousRevenue: 0, activePatients: 0, previousActivePatients: 0, treatmentSuccess: 0, previousTreatmentSuccess: 0, appointments: 0, previousAppointments: 0 },
-  revenueData: [],
-  demographics: [],
-  treatmentPopularity: [],
-  clinicalPerformance: [],
-}
-
 const formatCurrency = (value: number) => `₱${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 const formatDelta = (current: number, previous: number, suffix = "vs last period") => {
   if (previous === 0) return current === 0 ? "No change" : "+100% vs last period"
@@ -68,29 +60,12 @@ const formatDelta = (current: number, previous: number, suffix = "vs last period
 export default function AnalyticsPage() {
   const [days, setDays] = useState(30)
   const [treatmentMetric, setTreatmentMetric] = useState<"volume" | "percentage">("volume")
-  const [analytics, setAnalytics] = useState<AnalyticsData>(emptyAnalytics)
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState("")
+  const analytics: AnalyticsData = mockAnalytics
+  const isLoading = false
   const  getInitial = useInitials()
 
-  useEffect(() => {
-    const branch = getAdminBranch()
-
-    fetch(`/api/admin/analytics?branch=${encodeURIComponent(branch)}&days=${days}`)
-      .then(async (response) => {
-        const result = await response.json()
-        if (!response.ok) throw new Error(result.error || "Unable to load analytics.")
-        return result
-      })
-      .then((result) => {
-        setAnalytics(result)
-        setError("")
-      })
-      .catch((loadError) => setError(loadError instanceof Error ? loadError.message : "Unable to load analytics."))
-      .finally(() => setIsLoading(false))
-  }, [days])
-
-  const { summary, revenueData, demographics, treatmentPopularity, clinicalPerformance } = analytics
+  const { summary, demographics, treatmentPopularity, clinicalPerformance } = analytics
+  const revenueData = analytics.revenueData.slice(-Math.ceil(days / 30))
   const total = demographics.reduce((sum, demographic) => sum + demographic.value, 0)
   const summaryStats = [
     { label: "REVENUE", value: formatCurrency(summary.revenue), delta: formatDelta(summary.revenue, summary.previousRevenue), deltaPositive: summary.revenue >= summary.previousRevenue, icon: Wallet },
@@ -161,7 +136,7 @@ export default function AnalyticsPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Reporting</p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Advanced analytics</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Revenue, patient activity, and treatment outcomes</p>
+              <p className="mt-1 text-sm text-muted-foreground">Sample metrics only. Not connected to live records.</p>
             </div>
             <div className="flex items-center gap-3">
               <Select value={String(days)} onValueChange={(value) => setDays(Number(value))}>
@@ -184,7 +159,6 @@ export default function AnalyticsPage() {
           </div>
 
           {/* Summary stat cards */}
-          {error && <p className="mt-6 rounded-lg bg-destructive/10 p-4 text-sm text-primary">{error}</p>}
           <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {summaryStats.map((stat) => (
               <Card key={stat.label} className="gap-3 rounded-lg border border-border bg-card p-5 shadow-sm ring-0">

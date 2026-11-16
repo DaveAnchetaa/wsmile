@@ -8,9 +8,8 @@ import {
 } from "@/components/ui/sidebar"
 import { UseAuthStore } from "../../state/use-auth-store"
 import { useEffect, useState } from "react"
-import { ADMIN_BRANCHES, getAdminBranch, persistAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
+import { ADMIN_BRANCHES, persistAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
 import { Card } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Calendar } from "@/components/ui/calendar"
@@ -23,38 +22,13 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { ListFilter } from "lucide-react"
-import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useInitials } from "@/hooks/use-initials"
 import { useRouter } from "next/navigation"
-import { UseAdminStore } from "../../state/use-admin-store"
 import { format } from "date-fns"
-import { supabase } from "@/utils/supabase/client"
 import { cn, formatStatus } from "@/lib/utils"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-
-const tasks = [
-  { label: "Review Lab Reports", sub: "3 patients pending", done: false },
-  { label: "Sterilized Operatory 4", sub: "Completed 8:30 AM", done: true },
-  { label: "Review Lab Reports", sub: "Low Stock Alert", done: false },
-]
-
-const maintenance = [
-  {
-    title: "X-Ray Unit A4",
-    sub: "Calibration overdue by 4 days.",
-    action: "Schedule Tech",
-    accent: "border-primary",
-    actionColor: "text-primary",
-  },
-  {
-    title: "Autoclave Sterilizer",
-    sub: "Filter replacement due in 48h.",
-    action: null,
-    accent: "border-amber-400",
-    actionColor: "",
-  },
-]
+import { createMockAppointments } from "@/app/lib/admin-mock-data"
 
 const statusStyles: Record<string, string> = {
   pending: "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-950/50",
@@ -73,34 +47,17 @@ const statusLabels: Record<string, string> = {
 
 export default function Page() {
   const { auth, handleGetSession } = UseAuthStore()
-  const [taskState, setTaskState] = useState(tasks)
-  const {
-    handleGetAllAppointments,
-    handleGetPatientMetrics,
-    appointment,
-    handleGetDailyRevenue,
-    dailyRevenue,
-    revenuePercentage,
-    yesterdayRevenue,
-    newPatients,
-    completionRate,
-    urgentAlerts,
-    isFetching
-  } = UseAdminStore()
+  const [appointment] = useState(() => createMockAppointments(new Date()))
+  const dailyRevenue = 4200
+  const revenuePercentage = 10.5
+  const newPatients = 12
+  const completionRate = 92
+  const urgentAlerts = 1
   const getInitials = useInitials()
   const [date, setDate] = useState(new Date())
   const router = useRouter()
   const [branch, setBranch] = useState<AdminBranch>("sm")
-
-  useEffect(() => {
-    handleGetDailyRevenue(branch)
-    handleGetPatientMetrics(branch)
-    handleGetAllAppointments(branch)
-  }, [branch, handleGetDailyRevenue, handleGetPatientMetrics, handleGetAllAppointments])
-
-  useEffect(() => {
-    setBranch(getAdminBranch())
-  }, [])
+  const branchAppointments = appointment.filter((item) => item.branch === branch)
 
   const handleBranchChange = (value: string) => {
     const selectedBranch = value as AdminBranch
@@ -117,8 +74,8 @@ export default function Page() {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }).format(dailyRevenue),
-      badge: revenuePercentage > yesterdayRevenue ? `+${revenuePercentage}%` : `${revenuePercentage}%`,
-      badgeClass: revenuePercentage > yesterdayRevenue
+      badge: revenuePercentage >= 0 ? `+${revenuePercentage}%` : `${revenuePercentage}%`,
+      badgeClass: revenuePercentage >= 0
         ? "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/50"
         : "bg-destructive/10 text-primary hover:bg-destructive/10",
     },
@@ -148,31 +105,8 @@ export default function Page() {
   ]
 
   useEffect(() => {
-    const channel = supabase
-      .channel("public:appointment")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "appointment" },
-        async () => {
-          await handleGetAllAppointments(branch)
-        }
-      )
-      .subscribe()
-
-    return () => {
-      supabase.removeChannel(channel)
-    }
-  }, [branch])
-
-  useEffect(() => {
     handleGetSession()
-  }, [])
-
-  const toggleTask = (index: number) => {
-    setTaskState((prev) =>
-      prev.map((t, i) => (i === index ? { ...t, done: !t.done } : t))
-    )
-  }
+  }, [handleGetSession])
 
   return (
     <SidebarProvider>
@@ -195,6 +129,7 @@ export default function Page() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Welcome back, {auth?.name ?? "Dr Joe"}. Here&apos;s today&apos;s clinic activity.
               </p>
+              <p className="mt-1 text-xs text-muted-foreground">Sample dashboard data only. Not connected to live records.</p>
             </div>
             <Select value={branch} onValueChange={handleBranchChange}>
               <SelectTrigger aria-label="Select admin dashboard branch" className="w-44 bg-card">
@@ -226,9 +161,9 @@ export default function Page() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className={cn("text-sm", stat.danger ? "font-medium text-primary" : "text-muted-foreground")}>{stat.label}</p>
-                    {isFetching ? <Skeleton className="h-5 w-20 rounded-full" /> : <Badge className={stat.badgeClass}>{stat.badge}</Badge>}
+                    <Badge className={stat.badgeClass}>{stat.badge}</Badge>
                   </div>
-                  {isFetching ? <Skeleton className="h-9 w-32" /> : <p className={cn("text-3xl font-semibold tabular-nums tracking-tight", stat.danger ? "text-primary" : "text-foreground")}>{stat.value}</p>}
+                  <p className={cn("text-3xl font-semibold tabular-nums tracking-tight", stat.danger ? "text-primary" : "text-foreground")}>{stat.value}</p>
                 </Card>
               ))}
             </div>
@@ -257,16 +192,14 @@ export default function Page() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {isFetching ? (
-                    <TableSkeletonRows columns={4} rows={5} />
-                  ) : appointment.length === 0 ? (
+                  {branchAppointments.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={4} className="py-16 text-center text-muted-foreground">
                         No appointments scheduled for today.
                       </TableCell>
                     </TableRow>
                   ) : (
-                    appointment.map((appt) => (
+                    branchAppointments.map((appt) => (
                       <TableRow key={appt.id}>
                         <TableCell>
                           <div className="flex items-center gap-3">

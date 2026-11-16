@@ -6,7 +6,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useMemo, useState, type FormEvent } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +21,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Calendar } from "@/components/ui/calendar"
-import { Skeleton } from "@/components/ui/skeleton"
 import {
   Select,
   SelectContent,
@@ -41,21 +40,15 @@ import {
   isToday,
   startOfWeek,
 } from "date-fns"
-import { UseAdminStore } from "@/app/state/use-admin-store"
 import { getAdminBranch } from "@/app/lib/admin-branch"
 import { ScheduleNotificationBell } from "@/components/schedule-notifications"
+import { createMockAppointments, type MockAppointment } from "@/app/lib/admin-mock-data"
 
 const treatmentTypes = [
   { label: "Checkup / Clean", color: "bg-blue-500" },
   { label: "Surgery / Implant", color: "bg-primary" },
   { label: "Orthodontics", color: "bg-amber-400" },
   { label: "Consultation", color: "bg-emerald-500" },
-]
-
-const waitlist = [
-  { name: "Esther Howard", detail: "Checkup â€¢ 30 min", placeholder: true },
-  { name: "Cameron Williamson", detail: "Braces Adj. â€¢ 45 min" },
-  { name: "Jane Cooper", detail: "Extraction â€¢ 90 min" },
 ]
 
 const times = [
@@ -141,24 +134,33 @@ type DentistOption = {
   name: string
 }
 
+const demoPatientOptions: PatientOption[] = [
+  { id: "demo-patient-1", name: "Ava Santos", email: null },
+  { id: "demo-patient-2", name: "Noah Garcia", email: null },
+  { id: "demo-patient-3", name: "Mia Cruz", email: null },
+  { id: "demo-patient-4", name: "Liam Mendoza", email: null },
+]
+
+const demoDentistOptions: DentistOption[] = [
+  { id: "demo-dentist-1", name: "Dr. Olivia Reyes" },
+  { id: "demo-dentist-2", name: "Dr. Ethan Lim" },
+]
+
 const CURRENT_YEAR = new Date().getFullYear()
 
 export default function SchedulePage() {
-  const { handleGetAllAppointments, appointment, isFetching } = UseAdminStore()
+  const [appointment, setAppointment] = useState<MockAppointment[]>(() => createMockAppointments(new Date()))
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date())
   const [month, setMonth] = useState<Date>(() => new Date())
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null)
   const [showFullDay, setShowFullDay] = useState(false)
   const [view, setView] = useState<"calendar" | "grid">("calendar")
   const [bookingDialogOpen, setBookingDialogOpen] = useState(false)
-  const [patientOptions, setPatientOptions] = useState<PatientOption[]>([])
-  const [dentistOptions, setDentistOptions] = useState<DentistOption[]>([])
-  const [isLoadingOptions, setIsLoadingOptions] = useState(false)
-  const [isSavingAppointment, setIsSavingAppointment] = useState(false)
+  const patientOptions = demoPatientOptions
+  const dentistOptions = demoDentistOptions
   const [clinicPatientId, setClinicPatientId] = useState("")
   const [doctorId, setDoctorId] = useState("")
   const [treatment, setTreatment] = useState("")
-  const [method, setMethod] = useState("in-person")
   const [priority, setPriority] = useState("routine")
   const [appointmentDateTime, setAppointmentDateTime] = useState("")
 
@@ -170,93 +172,59 @@ export default function SchedulePage() {
   )
   const weekEnd = weekDays[6]
 
-  useEffect(() => {
-    const branch = getAdminBranch()
-
-    const start = new Date(weekStart)
-    start.setHours(0, 0, 0, 0)
-    const end = new Date(weekEnd)
-    end.setDate(end.getDate() + 1)
-    end.setHours(0, 0, 0, 0)
-
-    void handleGetAllAppointments(branch, start.toISOString(), end.toISOString())
-  }, [handleGetAllAppointments, weekStart, weekEnd])
-
-  const openBookingDialog = async () => {
+  const openBookingDialog = () => {
     setBookingDialogOpen(true)
     setClinicPatientId("")
     setDoctorId("")
     setTreatment("")
-    setMethod("in-person")
     setPriority("routine")
-    setPatientOptions([])
-    setDentistOptions([])
     const appointmentDate = new Date(selectedDate)
     appointmentDate.setHours(9, 0, 0, 0)
     setAppointmentDateTime(format(appointmentDate, "yyyy-MM-dd'T'HH:mm"))
-    setIsLoadingOptions(true)
-
-    try {
-      const [patientsResponse, dentistsResponse] = await Promise.all([
-        fetch("/api/admin/patient?limit=1000"),
-        fetch("/api/admin/user?role=dentist"),
-      ])
-      const [patientsResult, dentistsResult] = await Promise.all([
-        patientsResponse.json(),
-        dentistsResponse.json(),
-      ])
-      if (!patientsResponse.ok || !Array.isArray(patientsResult.data)) {
-        throw new Error(patientsResult.error || "Unable to load patients.")
-      }
-      if (!dentistsResponse.ok || !Array.isArray(dentistsResult.data)) {
-        throw new Error(dentistsResult.error || "Unable to load dentists.")
-      }
-      setPatientOptions(patientsResult.data)
-      setDentistOptions(dentistsResult.data)
-    } catch (error) {
-      console.error("Unable to load appointment options", error)
-      toast.error(error instanceof Error ? error.message : "Unable to load appointment options.")
-    } finally {
-      setIsLoadingOptions(false)
-    }
   }
 
-  const handleCreateAppointment = async (event: FormEvent<HTMLFormElement>) => {
+  const handleCreateAppointment = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const branch = getAdminBranch()
-    setIsSavingAppointment(true)
-
-    try {
-      const response = await fetch("/api/admin/appointment", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          clinic_patient_id: clinicPatientId,
-          doctor: doctorId,
-          branch,
-          treatment,
-          method,
-          priority,
-          appointment_date: new Date(appointmentDateTime).toISOString(),
-        }),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Unable to schedule appointment.")
-
-      toast.success("Appointment scheduled.")
-      setBookingDialogOpen(false)
-      const start = new Date(weekStart)
-      start.setHours(0, 0, 0, 0)
-      const end = new Date(weekEnd)
-      end.setDate(end.getDate() + 1)
-      end.setHours(0, 0, 0, 0)
-      await handleGetAllAppointments(branch, start.toISOString(), end.toISOString())
-    } catch (error) {
-      console.error("Unable to schedule appointment", error)
-      toast.error(error instanceof Error ? error.message : "Unable to schedule appointment.")
-    } finally {
-      setIsSavingAppointment(false)
+    const patient = patientOptions.find((option) => option.id === clinicPatientId)
+    const dentist = dentistOptions.find((option) => option.id === doctorId)
+    const appointmentDate = new Date(appointmentDateTime)
+    if (!patient || !dentist || !treatment.trim() || Number.isNaN(appointmentDate.valueOf()) || appointmentDate < new Date()) {
+      toast.error("Choose a patient, dentist, treatment, and appointment time.")
+      return
     }
+    const now = new Date().toISOString()
+    const newAppointment: MockAppointment = {
+      id: `demo-appointment-${Date.now()}`,
+      patient_id: null,
+      clinic_patient_id: patient.id,
+      treatment: treatment.trim(),
+      method: "in-person",
+      last_visit: "",
+      appointment_date: appointmentDate.toISOString(),
+      status: "pending",
+      priority,
+      symptoms: null,
+      branch: getAdminBranch(),
+      createdAt: now,
+      updatedAt: now,
+      patient: {
+        id: patient.id,
+        name: patient.name,
+        email: patient.email ?? "",
+        image: null,
+        role: "patient",
+      },
+      doctor: {
+        id: dentist.id,
+        name: dentist.name,
+        email: "",
+        image: null,
+        role: "dentist",
+      },
+    }
+    setAppointment((current) => [...current, newAppointment])
+    toast.success("Demo appointment added. Changes are not saved.")
+    setBookingDialogOpen(false)
   }
 
   const appointmentsForSlot = (date: Date, timeIndex: number): Appt[] => {
@@ -331,6 +299,7 @@ export default function SchedulePage() {
 
         <div className="flex flex-col items-stretch gap-3 p-3 z-1 sm:gap-6 sm:p-6 lg:flex-row lg:items-start">
           <div className="flex w-full shrink-0 flex-col gap-3 z-1 sm:gap-6 lg:w-95">
+            <p className="px-1 text-xs text-muted-foreground">Demo schedule only. Changes are not saved.</p>
             <Card className="rounded-xl border border-border bg-card p-3 shadow-sm dark:bg-black sm:p-4">
               <Calendar
                 mode="single"
@@ -411,7 +380,7 @@ export default function SchedulePage() {
                   const dayAppointments = appointmentsForDay(date)
                   return <section key={date.toISOString()} className={cn("min-h-56 rounded-xl border bg-muted/50 p-3", isSameDay(date, selectedDate) && "border-primary/20 bg-primary/5")}>
                     <button type="button" onClick={() => setSelectedDate(date)} className="mb-3 flex w-full items-center justify-between border-b pb-2 text-left"><span className="text-sm font-semibold text-foreground">{format(date, "EEE, MMM d")}</span><span className={cn("rounded-full px-2 py-0.5 text-xs font-semibold", isToday(date) ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>{dayAppointments.length}</span></button>
-                    <div className="space-y-2">{isFetching ? <Skeleton className="h-16 w-full" /> : dayAppointments.length ? dayAppointments.map((appt) => <button key={appt.id} type="button" onClick={() => setSelectedSlot({ date, time: appt.scheduledTime, appointments: [appt] })} className={cn("w-full rounded-lg border-l-4 p-3 text-left shadow-sm transition hover:shadow", treatmentStyles[appt.type].bg, treatmentStyles[appt.type].border)}><p className={cn("text-xs font-semibold", treatmentStyles[appt.type].text)}>{appt.scheduledTime}</p><p className={cn("mt-1 truncate text-sm font-medium capitalize", treatmentStyles[appt.type].text)}>{appt.patient}</p><p className={cn("mt-1 truncate text-xs capitalize", treatmentStyles[appt.type].sub)}>{appt.treatment}</p></button>) : <p className="py-3 text-center text-xs text-muted-foreground">No appointments</p>}</div>
+                    <div className="space-y-2">{dayAppointments.length ? dayAppointments.map((appt) => <button key={appt.id} type="button" onClick={() => setSelectedSlot({ date, time: appt.scheduledTime, appointments: [appt] })} className={cn("w-full rounded-lg border-l-4 p-3 text-left shadow-sm transition hover:shadow", treatmentStyles[appt.type].bg, treatmentStyles[appt.type].border)}><p className={cn("text-xs font-semibold", treatmentStyles[appt.type].text)}>{appt.scheduledTime}</p><p className={cn("mt-1 truncate text-sm font-medium capitalize", treatmentStyles[appt.type].text)}>{appt.patient}</p><p className={cn("mt-1 truncate text-xs capitalize", treatmentStyles[appt.type].sub)}>{appt.treatment}</p></button>) : <p className="py-3 text-center text-xs text-muted-foreground">No appointments</p>}</div>
                   </section>
                 })}
               </div>
@@ -462,7 +431,7 @@ export default function SchedulePage() {
                             isSameDay(date, selectedDate) && "bg-primary/5"
                           )}
                         >
-                          {isFetching ? <Skeleton className="min-h-10 w-full opacity-50" /> : firstAppointment && style && (
+                          {firstAppointment && style && (
                             <button
                               type="button"
                               onClick={() => setSelectedSlot({ date, time, appointments })}
@@ -515,7 +484,7 @@ export default function SchedulePage() {
                   <Label htmlFor="schedule-patient">Patient</Label>
                   <Select value={clinicPatientId} onValueChange={setClinicPatientId} required>
                     <SelectTrigger id="schedule-patient">
-                      <SelectValue placeholder={isLoadingOptions ? "Loading patients..." : "Select patient"} />
+                      <SelectValue placeholder="Select patient" />
                     </SelectTrigger>
                     <SelectContent>
                       {patientOptions.map((patient) => (
@@ -523,11 +492,6 @@ export default function SchedulePage() {
                           {patient.name}
                         </SelectItem>
                       ))}
-                      {!isLoadingOptions && patientOptions.length === 0 && (
-                        <SelectItem value="no-patients" disabled>
-                          Add a patient record first
-                        </SelectItem>
-                      )}
                     </SelectContent>
                   </Select>
                 </div>
@@ -535,7 +499,7 @@ export default function SchedulePage() {
                   <Label htmlFor="schedule-dentist">Dentist</Label>
                   <Select value={doctorId} onValueChange={setDoctorId} required>
                     <SelectTrigger id="schedule-dentist">
-                      <SelectValue placeholder={isLoadingOptions ? "Loading dentists..." : "Select dentist"} />
+                      <SelectValue placeholder="Select dentist" />
                     </SelectTrigger>
                     <SelectContent>
                       {dentistOptions.map((dentist) => (
@@ -556,30 +520,16 @@ export default function SchedulePage() {
                     maxLength={120}
                   />
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="schedule-date">Date and time</Label>
-                    <Input
-                      id="schedule-date"
-                      type="datetime-local"
-                      value={appointmentDateTime}
-                      onChange={(event) => setAppointmentDateTime(event.target.value)}
-                      min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="schedule-method">Method</Label>
-                    <Select value={method} onValueChange={setMethod}>
-                      <SelectTrigger id="schedule-method">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="in-person">In person</SelectItem>
-                        <SelectItem value="online">Online</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
+                <div className="space-y-2">
+                  <Label htmlFor="schedule-date">Date and time</Label>
+                  <Input
+                    id="schedule-date"
+                    type="datetime-local"
+                    value={appointmentDateTime}
+                    onChange={(event) => setAppointmentDateTime(event.target.value)}
+                    min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="schedule-priority">Priority</Label>
@@ -602,9 +552,8 @@ export default function SchedulePage() {
                 </Button>
                 <Button
                   type="submit"
-                  disabled={isSavingAppointment || isLoadingOptions || patientOptions.length === 0 || dentistOptions.length === 0}
                 >
-                  {isSavingAppointment ? "Scheduling..." : "Schedule"}
+                  Schedule
                 </Button>
               </DialogFooter>
             </form>

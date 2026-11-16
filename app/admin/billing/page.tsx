@@ -6,7 +6,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -47,15 +47,13 @@ import {
   AlertTriangle,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { UseAdminStore } from "@/app/state/use-admin-store"
 import { format } from "date-fns"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useInitials } from "@/hooks/use-initials"
 import type { FormEvent } from "react"
-import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows"
 import { formatStatus } from "@/lib/utils"
 import { toast } from "sonner"
-import { getAdminBranch } from "@/app/lib/admin-branch"
+import { mockBillingRecords, type MockBillingRecord } from "@/app/lib/admin-mock-data"
 
 const tabs = ["All Invoices", "Paid", "Pending", "Overdue"]
 const paymentMethodOptions = [
@@ -88,21 +86,15 @@ function paymentMethodLabel(value: string | null | undefined) {
 export default function BillingPage() {
   const [activeTab, setActiveTab] = useState("All Invoices")
   const [invoiceSearch, setInvoiceSearch] = useState("")
-  const { handleGetAllBilling,
-    billing,
-    handleGetDailyRevenue,
-    dailyRevenue,
-    handleGetAllRevenue,
-    revenue,
-    isFetching
-  } = UseAdminStore()
+  const [billingRecords, setBillingRecords] = useState<MockBillingRecord[]>(() =>
+    mockBillingRecords.map((record) => ({ ...record })),
+  )
   const getIntial = useInitials()
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null)
   const [editAmount, setEditAmount] = useState("")
   const [editStatus, setEditStatus] = useState("pending")
   const [editPaymentMethod, setEditPaymentMethod] = useState("unpaid")
-  const [isSaving, setIsSaving] = useState(false)
-  const [branch, setBranch] = useState("sm")
+  const isSaving = false
 
   const currency = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -110,7 +102,15 @@ export default function BillingPage() {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
-  const billingRecords = Array.isArray(billing) ? billing : []
+  const revenue = billingRecords
+    .filter((invoice) => invoice.status.toLowerCase() === "paid")
+    .reduce((total, invoice) => total + Number(invoice.bill ?? 0), 0)
+  const dailyRevenue = billingRecords
+    .filter((invoice) => (
+      invoice.status.toLowerCase() === "paid"
+      && new Date(invoice.updated_at).toDateString() === new Date().toDateString()
+    ))
+    .reduce((total, invoice) => total + Number(invoice.bill ?? 0), 0)
 
   const overduePayments = billingRecords.filter(
     (invoice) => invoice.status?.toLowerCase() === "overdue"
@@ -118,14 +118,14 @@ export default function BillingPage() {
 
   const editingInvoice = billingRecords.find((invoice) => invoice.id === editingInvoiceId)
 
-  const openEditInvoice = (invoice: typeof billing[number]) => {
+  const openEditInvoice = (invoice: MockBillingRecord) => {
     setEditingInvoiceId(invoice.id)
     setEditAmount(invoice.bill === null ? "" : String(invoice.bill))
     setEditStatus(invoice.status?.toLowerCase() || "pending")
     setEditPaymentMethod(normalizePaymentMethod(invoice.payment_method))
   }
 
-  const saveInvoice = async (event: FormEvent<HTMLFormElement>) => {
+  const saveInvoice = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!editingInvoiceId) return
     if (editStatus === "paid" && !editAmount.trim()) {
@@ -137,37 +137,19 @@ export default function BillingPage() {
       return
     }
 
-    setIsSaving(true)
-    try {
-      const response = await fetch("/api/admin/billing", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: editingInvoiceId,
-          bill: editAmount,
+    setBillingRecords((current) => current.map((invoice) =>
+      invoice.id === editingInvoiceId
+        ? {
+          ...invoice,
+          bill: editAmount.trim() ? Number(editAmount) : null,
           status: editStatus,
           payment_method: editPaymentMethod,
-        }),
-      })
-
-      const result = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(result.error ?? "Unable to save billing record")
-
-      await handleGetAllBilling(branch)
-      setEditingInvoiceId(null)
-      if (result.receiptEmailSent === true) {
-        toast.success("Invoice updated and e-receipt sent to the patient.")
-      } else if (result.receiptEmailSent === false) {
-        toast.warning("Invoice updated, but the e-receipt email could not be sent.")
-      } else {
-        toast.success("Invoice updated.")
-      }
-    } catch (error) {
-      console.error(error)
-      toast.error(error instanceof Error ? error.message : "Unable to save billing record")
-    } finally {
-      setIsSaving(false)
-    }
+          updated_at: new Date().toISOString(),
+        }
+        : invoice,
+    ))
+    setEditingInvoiceId(null)
+    toast.success("Demo invoice updated. Changes are not saved.")
   }
 
   const paymentMethodTotals = billingRecords.reduce<Record<string, number>>((totals, invoice) => {
@@ -194,14 +176,6 @@ export default function BillingPage() {
       percent: paymentTotal === 0 ? 0 : ((paymentMethodTotals[method.key] ?? 0) / paymentTotal) * 100,
     }))
     .filter((method) => method.amount > 0)
-
-  useEffect(() => {
-    const savedBranch = getAdminBranch()
-    setBranch(savedBranch)
-    handleGetAllBilling(savedBranch)
-    handleGetAllRevenue(savedBranch)
-    handleGetDailyRevenue(savedBranch)
-  }, [handleGetAllBilling, handleGetAllRevenue, handleGetDailyRevenue])
 
   const summaryStats = [
     {
@@ -290,7 +264,7 @@ export default function BillingPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Finance</p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Billing</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Invoices, payments, and overdue balances</p>
+              <p className="mt-1 text-sm text-muted-foreground">Demo invoices and payments. Changes are not saved.</p>
             </div>
             <Button variant="outline" className="border-border bg-card font-medium" onClick={exportBilling}>
               <Download className="size-4" /> Export invoices
@@ -315,7 +289,7 @@ export default function BillingPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-4 lg:px-6">
               <div>
                 <h2 className="font-semibold text-foreground">Invoices</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">{branch === "gateway" ? "Gateway 1" : "SM Branch"} · patient charges and payment status</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Sample invoices and payment status · not saved</p>
               </div>
               <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
                 {tabs.map((tab) => (
@@ -364,9 +338,7 @@ export default function BillingPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isFetching ?
-                  <TableSkeletonRows columns={8} rows={7} />
-                  : filteredBilling.length === 0 ?
+                {filteredBilling.length === 0 ?
                     <TableRow>
                       <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
                         No invoices match your search.

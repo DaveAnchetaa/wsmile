@@ -1,8 +1,6 @@
 import { auth } from "@/app/lib/auth"
 import { db } from "@/index"
 import { user } from "@/db/schema"
-import { audit } from "@/db/schema"
-import { randomUUID } from "crypto"
 import { and, asc, eq, ne } from "drizzle-orm"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
@@ -50,15 +48,6 @@ export async function PATCH(request: NextRequest) {
     .set({ role: body.role, updatedAt: new Date() })
     .where(and(eq(user.id, body.userId), ne(user.role, body.role)))
     .returning({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt })
-
-  if (updatedUser) {
-    await db.insert(audit).values({
-      id: `log-${randomUUID().slice(0, 8)}`,
-      performedBy: session.user.id,
-      patientId: body.userId,
-      action: `Changed ${updatedUser.name}'s role to ${body.role}`,
-    })
-  }
 
   if (!updatedUser) {
     const [existingUser] = await db.select({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt }).from(user).where(eq(user.id, body.userId)).limit(1)

@@ -52,14 +52,11 @@ type PatientProfile = {
   created_at: string
 }
 
-type AdminUserOption = {
+type DentistOption = {
   id: string
   name: string
   image: string | null
-  role: string | null
 }
-
-type DentistOption = Pick<AdminUserOption, "id" | "name" | "image">
 
 type PatientAppointment = {
   id: string
@@ -73,6 +70,10 @@ type PatientAppointment = {
 }
 
 const treatments = ["Checkup / Clean", "Consultation", "Orthodontics", "Surgery / Implant"]
+const demoDentists: DentistOption[] = [
+  { id: "demo-dentist-1", name: "Dr. Olivia Reyes", image: null },
+  { id: "demo-dentist-2", name: "Dr. Ethan Lim", image: null },
+]
 const appointmentTimes = Array.from({ length: 25 }, (_, index) => {
   const minutes = 7 * 60 + index * 30
   const hours = Math.floor(minutes / 60)
@@ -115,10 +116,10 @@ export default function StandalonePatientProfilePage() {
   const { id } = useParams<{ id: string }>()
   const [patient, setPatient] = useState<PatientProfile | null>(null)
   const [appointments, setAppointments] = useState<PatientAppointment[]>([])
-  const [dentists, setDentists] = useState<DentistOption[]>([])
+  const dentists = demoDentists
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
-  const [isBooking, setIsBooking] = useState(false)
+  const isBooking = false
   const [appointmentDate, setAppointmentDate] = useState("")
   const [appointmentTime, setAppointmentTime] = useState("09:00")
   const [appointmentDentist, setAppointmentDentist] = useState("")
@@ -131,34 +132,28 @@ export default function StandalonePatientProfilePage() {
 
     async function loadProfile() {
       try {
-        const [profileResponse, appointmentsResponse, usersResponse] = await Promise.all([
-          fetch(`/api/admin/patient/${encodeURIComponent(id)}`, { cache: "no-store" }),
-          fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" }),
-          fetch("/api/admin/users", { cache: "no-store" }),
-        ])
-        const [profileResult, appointmentsResult, usersResult] = await Promise.all([
-          profileResponse.json(),
-          appointmentsResponse.json(),
-          usersResponse.json(),
-        ])
+        const profileResponse = await fetch(`/api/admin/patient/${encodeURIComponent(id)}`, { cache: "no-store" })
+        const profileResult = await profileResponse.json()
 
         if (!profileResponse.ok || !profileResult.data) {
           throw new Error(profileResult.error || "Unable to load patient profile.")
         }
-        if (!appointmentsResponse.ok || !Array.isArray(appointmentsResult.data)) {
-          throw new Error(appointmentsResult.error || "Unable to load patient schedule.")
-        }
-        if (!usersResponse.ok || !Array.isArray(usersResult.users)) {
-          throw new Error(usersResult.error || "Unable to load dentist accounts.")
-        }
-        const availableDentists = (usersResult.users as AdminUserOption[])
-          .filter((user) => user.role === "dentist")
-          .map(({ id, name, image }) => ({ id, name, image }))
         if (!active) return
         setPatient(profileResult.data)
-        setAppointments(appointmentsResult.data)
-        setDentists(availableDentists)
-        setAppointmentDentist("")
+        const demoDate = new Date()
+        demoDate.setDate(demoDate.getDate() + 1)
+        demoDate.setHours(9, 0, 0, 0)
+        setAppointments([{
+          id: `demo-${id}`,
+          appointment_date: demoDate.toISOString(),
+          treatment: treatments[0],
+          method: "in-person",
+          status: "confirmed",
+          priority: "routine",
+          branch: DEFAULT_ADMIN_BRANCH,
+          dentist: demoDentists[0],
+        }])
+        setAppointmentDentist(demoDentists[0].id)
       } catch (error) {
         if (!active) return
         const message = error instanceof Error ? error.message : "Unable to load patient profile."
@@ -184,16 +179,7 @@ export default function StandalonePatientProfilePage() {
     ))
   }, [appointments])
 
-  const refreshSchedule = async () => {
-    const response = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" })
-    const result = await response.json()
-    if (!response.ok || !Array.isArray(result.data)) {
-      throw new Error(result.error || "Unable to refresh patient schedule.")
-    }
-    setAppointments(result.data)
-  }
-
-  const handleBookAppointment = async (event: FormEvent<HTMLFormElement>) => {
+  const handleBookAppointment = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!appointmentDate || !appointmentDentist || !appointmentTreatment.trim()) {
       toast.error("Choose a date, dentist, and treatment.")
@@ -206,38 +192,23 @@ export default function StandalonePatientProfilePage() {
       return
     }
 
-    setIsBooking(true)
-    try {
-      const response = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          doctor: appointmentDentist,
-          branch: appointmentBranch,
-          treatment: appointmentTreatment,
-          method: "in-person",
-          priority: "routine",
-          appointment_date: localDateTime.toISOString(),
-        }),
-      })
-      const result = await response.json()
-      if (!response.ok || !result.success) {
-        throw new Error(result.error || "Unable to schedule appointment.")
-      }
-
-      toast.success("Appointment scheduled.")
-      setAppointmentDate("")
-      try {
-        await refreshSchedule()
-      } catch (refreshError) {
-        toast.error(refreshError instanceof Error ? refreshError.message : "Appointment saved, but schedule refresh failed.")
-      }
-    } catch (error) {
-      console.error("Unable to book standalone patient appointment", error)
-      toast.error(error instanceof Error ? error.message : "Unable to schedule appointment.")
-    } finally {
-      setIsBooking(false)
+    const dentist = dentists.find((option) => option.id === appointmentDentist)
+    if (!dentist) {
+      toast.error("Choose a dentist.")
+      return
     }
+    setAppointments((current) => [{
+      id: `demo-${Date.now()}`,
+      appointment_date: localDateTime.toISOString(),
+      treatment: appointmentTreatment,
+      method: "in-person",
+      status: "pending",
+      priority: "routine",
+      branch: appointmentBranch,
+      dentist: { id: dentist.id, name: dentist.name },
+    }, ...current])
+    toast.success("Demo appointment added. Changes are not saved.")
+    setAppointmentDate("")
   }
 
   return (
@@ -358,6 +329,7 @@ export default function StandalonePatientProfilePage() {
                   <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
                     <div>
                       <h2 className="text-lg font-semibold text-foreground">Patient schedule</h2>
+                      <p className="mt-1 text-xs text-muted-foreground">Demo appointments only. Changes are not saved.</p>
                       <p className="mt-1 text-sm text-muted-foreground">Visits and follow-up</p>
                     </div>
                     <Badge variant="secondary" className="rounded-md">
@@ -410,6 +382,7 @@ export default function StandalonePatientProfilePage() {
                 <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
                   <div className="border-b border-border px-5 py-5 sm:px-7">
                     <h2 className="text-lg font-semibold text-foreground">New appointment</h2>
+                    <p className="mt-1 text-xs text-muted-foreground">This form updates the demo schedule only.</p>
                     <p className="mt-3 text-sm text-muted-foreground">
                       Booking for <span className="font-medium text-foreground">{patient.name}</span>
                     </p>

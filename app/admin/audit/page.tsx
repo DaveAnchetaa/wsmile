@@ -6,7 +6,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -29,9 +29,7 @@ import {
   UserCog,
 } from "lucide-react"
 import { cn, formatStatus } from "@/lib/utils"
-import { UseAdminStore } from "../../state/use-admin-store"
 import { format } from "date-fns"
-import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows"
 import {
   Select,
   SelectContent,
@@ -39,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { mockAuditEntries, type MockAuditEntry } from "@/app/lib/admin-mock-data"
 
 function initialsOf(name: string) {
   return name
@@ -50,43 +49,47 @@ function initialsOf(name: string) {
     .toUpperCase()
 }
 
-interface ReportLog {
-  id: string
-  action: string
-  status: string
-  created_at: string
-  admin?: { name?: string; role?: string } | { name?: string; role?: string }[]
-  user?: { name?: string } | { name?: string }[]
-}
-
 export default function AuditLogsPage() {
-  const {
-    handleGetAllAudit,
-    audit,
-    count,
-    dataCount,
-    todayActivity,
-    criticalEvents,
-    mostActiveUser,
-    isFetching
-  } = UseAdminStore()
+  const allAuditEntries = mockAuditEntries
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
   const [role, setRole] = useState("all")
   const [status, setStatus] = useState("all")
   const [dateRange, setDateRange] = useState("all")
   const [reportOpen, setReportOpen] = useState(false)
-  const [reportLoading, setReportLoading] = useState(false)
-  const [reportLogs, setReportLogs] = useState<ReportLog[]>([])
-
-  useEffect(() => {
-    handleGetAllAudit(page, { search, role, status, dateRange })
-  }, [handleGetAllAudit, page, search, role, status, dateRange])
+  const [reportLogs, setReportLogs] = useState<MockAuditEntry[]>([])
 
   const updateFilter = (update: () => void) => {
     setPage(1)
     update()
   }
+
+  const now = new Date()
+  const filteredAuditEntries = allAuditEntries.filter((log) => {
+    const searchableText = `${log.id} ${log.admin.name} ${log.action} ${log.user?.name ?? ""}`.toLowerCase()
+    const logDate = new Date(log.created_at)
+    const ageInDays = (now.getTime() - logDate.getTime()) / (24 * 60 * 60 * 1000)
+    return (
+      (!search.trim() || searchableText.includes(search.trim().toLowerCase()))
+      && (role === "all" || log.admin.role === role)
+      && (status === "all" || log.status === status)
+      && (dateRange === "all"
+        || (dateRange === "today" && logDate.toDateString() === now.toDateString())
+        || (dateRange === "7d" && ageInDays <= 7)
+        || (dateRange === "30d" && ageInDays <= 30))
+    )
+  })
+  const dataCount = filteredAuditEntries.length
+  const count = Math.ceil(dataCount / 10)
+  const audit = filteredAuditEntries.slice((page - 1) * 10, page * 10)
+  const todayActivity = allAuditEntries.filter((log) => new Date(log.created_at).toDateString() === now.toDateString()).length
+  const criticalEvents = allAuditEntries.filter((log) => (
+    log.status === "critical" && now.getTime() - new Date(log.created_at).getTime() <= 24 * 60 * 60 * 1000
+  )).length
+  const mostActiveUser = allAuditEntries.length
+    ? { name: allAuditEntries[0].admin.name, image: allAuditEntries[0].admin.image ?? undefined, actions: todayActivity }
+    : null
+  const reportLoading = false
 
   const summaryStats = [
     {
@@ -107,33 +110,16 @@ export default function AuditLogsPage() {
     },
   ]
 
-  const getReportLogs = async () => {
-    const params = new URLSearchParams({
-      page: "1",
-      limit: "10000",
-      search,
-      role,
-      status,
-      dateRange,
-    })
-    const response = await fetch(`/api/admin/audit?${params.toString()}`)
-    const result = await response.json()
-    return (result.data ?? []) as ReportLog[]
+  const getReportLogs = () => filteredAuditEntries
+
+  const generateReport = () => {
+    setReportLogs(getReportLogs())
+    setReportOpen(true)
   }
 
-  const generateReport = async () => {
-    setReportLoading(true)
-    try {
-      setReportLogs(await getReportLogs())
-      setReportOpen(true)
-    } finally {
-      setReportLoading(false)
-    }
-  }
-
-  const downloadReport = (logsToDownload: ReportLog[]) => {
+  const downloadReport = (logsToDownload: MockAuditEntry[]) => {
     const csvValue = (value: string) => `"${value.replaceAll('"', '""')}"`
-    const getJoinedName = (value: ReportLog["admin"] | ReportLog["user"]) => {
+    const getJoinedName = (value: MockAuditEntry["admin"] | MockAuditEntry["user"]) => {
       const person = Array.isArray(value) ? value[0] : value
       return person?.name ?? ""
     }
@@ -158,13 +144,8 @@ export default function AuditLogsPage() {
     URL.revokeObjectURL(url)
   }
 
-  const exportLogs = async () => {
-    setReportLoading(true)
-    try {
-      downloadReport(await getReportLogs())
-    } finally {
-      setReportLoading(false)
-    }
+  const exportLogs = () => {
+    downloadReport(getReportLogs())
   }
 
   return (
@@ -185,7 +166,7 @@ export default function AuditLogsPage() {
             <div>
               <h1 className="text-2xl font-bold">Audit Logs</h1>
               <p className="text-muted-foreground mt-1">
-                Monitor all system activities and administrative changes
+                Sample activity only. No live audit records are stored.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -327,9 +308,7 @@ export default function AuditLogsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isFetching ? (
-                  <TableSkeletonRows columns={7} rows={7} />
-                ) : audit.length === 0 ? (
+                {audit.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
                       No audit activity matches the selected filters.

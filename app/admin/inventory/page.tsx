@@ -1,14 +1,13 @@
 "use client"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
-import { useEffect, useRef, useState, type FormEvent } from "react"
+import { useState, type FormEvent } from "react"
 import {
   SidebarInset,
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
 import { Card } from "@/components/ui/card"
-import { Skeleton } from "@/components/ui/skeleton"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
@@ -50,11 +49,10 @@ import {
   Trash2,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { supabase } from "@/utils/supabase/client"
 import { toast } from "sonner"
 import { Label } from "@/components/ui/label"
-import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows"
 import { getAdminBranch } from "@/app/lib/admin-branch"
+import { mockInventoryItems, mockInventoryOrders } from "@/app/lib/admin-mock-data"
 
 // ---------------------------------------------------------------------------
 // Static data — swap these for real queries once the endpoints are wired up
@@ -80,95 +78,41 @@ const getInventoryStatus = (stock: number): InventoryItem["status"] => {
 const capitalizeWords = (value: string) => value.replace(/\b\w/g, (letter) => letter.toUpperCase())
 
 export default function InventoryPage() {
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([])
-  const [pendingOrders, setPendingOrders] = useState(0)
+  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(() =>
+    mockInventoryItems.map((item) => ({ ...item })),
+  )
+  const pendingOrders = mockInventoryOrders.filter((order) => order.status === "ordered").length
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingItem, setEditingItem] = useState<InventoryItem | null>(null)
   const [isSaving, setIsSaving] = useState(false)
-  const [isFetching, setIsFetching] = useState(false)
-  const activeFetches = useRef(0)
   const [newItem, setNewItem] = useState({ name: "", category: "", sku: "", stock: "", stock_unit: "units" })
-
-  const loadInventory = async () => {
-    const branch = getAdminBranch()
-
-    activeFetches.current += 1
-    setIsFetching(true)
-
-    try {
-      const [inventoryResponse, ordersResponse] = await Promise.all([
-        fetch(`/api/admin/inventory?branch=${encodeURIComponent(branch)}`),
-        fetch(`/api/admin/inventory/orders?branch=${encodeURIComponent(branch)}`),
-      ])
-      const inventoryResult = await inventoryResponse.json()
-      const ordersResult = await ordersResponse.json()
-      if (!inventoryResponse.ok) throw new Error(inventoryResult.error || "Unable to load inventory.")
-      if (!ordersResponse.ok) throw new Error(ordersResult.error || "Unable to load orders.")
-      setInventoryItems(inventoryResult.data ?? [])
-      const orderRows = ordersResult.data ?? []
-      setPendingOrders(orderRows.filter((order: { status: string }) => order.status === "ordered").length)
-    } finally {
-      activeFetches.current -= 1
-      setIsFetching(activeFetches.current > 0)
-    }
-  }
-
-  useEffect(() => {
-    const branch = getAdminBranch()
-
-    const loadCurrentInventory = () => loadInventory()
-      .catch((error) => toast.error(error instanceof Error ? error.message : "Unable to load inventory."))
-
-    void loadCurrentInventory()
-
-    const channel = supabase
-      .channel(`inventory-${branch}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "inventory",
-          filter: `branch=eq.${branch}`,
-        },
-        () => {
-          void loadCurrentInventory()
-        },
-      )
-      .subscribe((status, error) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          console.error("Inventory realtime subscription failed", { status, error })
-        }
-      })
-
-    return () => {
-      void supabase.removeChannel(channel)
-    }
-  }, [])
 
   const saveInventoryItem = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const branch = getAdminBranch()
-
     setIsSaving(true)
     try {
       const stock = Number(newItem.stock)
-      const response = await fetch("/api/admin/inventory", {
-        method: editingItem ? "PATCH" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...newItem, stock, status: getInventoryStatus(stock), branch, ...(editingItem ? { id: editingItem.id } : {}) }),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Unable to add inventory item.")
-      await loadInventory()
+      const item: InventoryItem = {
+        id: editingItem?.id ?? `demo-item-${Date.now()}`,
+        name: newItem.name.trim(),
+        category: newItem.category.trim(),
+        sku: newItem.sku.trim(),
+        stock,
+        stock_unit: newItem.stock_unit,
+        status: getInventoryStatus(stock),
+        branch: editingItem?.branch ?? getAdminBranch(),
+      }
+      setInventoryItems((current) =>
+        editingItem
+          ? current.map((existing) => existing.id === editingItem.id ? item : existing)
+          : [item, ...current],
+      )
       setNewItem({ name: "", category: "", sku: "", stock: "", stock_unit: "units" })
       setDialogOpen(false)
       setEditingItem(null)
-      toast.success(editingItem ? "Inventory item updated." : "Inventory item added.")
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to save inventory item.")
+      toast.success(editingItem ? "Demo item updated. Changes are not saved." : "Demo item added. Changes are not saved.")
     } finally {
       setIsSaving(false)
     }
@@ -181,19 +125,9 @@ export default function InventoryPage() {
     })
   }
 
-  const removeInventoryItem = async (item: InventoryItem) => {
-    const response = await fetch("/api/admin/inventory", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: item.id }),
-    })
-    const result = await response.json()
-    if (!response.ok) {
-      toast.error(result.error || "Unable to delete inventory item.")
-      return
-    }
-    await loadInventory()
-    toast.success("Inventory item deleted.")
+  const removeInventoryItem = (item: InventoryItem) => {
+    setInventoryItems((current) => current.filter((existing) => existing.id !== item.id))
+    toast.success("Demo item removed. Changes are not saved.")
   }
 
   const openEditDialog = (item: InventoryItem) => {
@@ -241,7 +175,7 @@ export default function InventoryPage() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">Inventory</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Monitor clinic supplies and manage stock by branch.
+                Demo supplies by branch. Changes are not saved.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -269,7 +203,7 @@ export default function InventoryPage() {
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     {stat.label}
                   </p>
-                  {isFetching ? <Skeleton className="mt-2 h-8 w-20" /> : <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{stat.value}</p>}
+                  <p className="mt-1 text-2xl font-semibold tabular-nums text-foreground">{stat.value}</p>
                 </div>
                 <div
                   className="flex size-9 shrink-0 items-center justify-center rounded-md bg-muted"
@@ -333,9 +267,7 @@ export default function InventoryPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                  {isFetching ? (
-                    <TableSkeletonRows columns={6} rows={7} />
-                  ) : visibleItems.length === 0 ? (
+                  {visibleItems.length === 0 ? (
                     <TableRow>
                       <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No inventory items found.</TableCell>
                     </TableRow>
