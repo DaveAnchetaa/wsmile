@@ -18,26 +18,17 @@ import {
 import {
   CalendarDays,
   ChartNoAxesCombined,
-  Check,
-  ChevronRight,
   ClipboardList,
   CreditCard,
   LayoutDashboard,
   LogOut,
   MessageCircle,
-  Monitor,
   Moon,
   Sun,
   Syringe,
   Users2,
 } from "lucide-react"
 import { UseAuthStore } from "@/app/state/use-auth-store"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 
 const data = {
   navMain: [
@@ -106,12 +97,11 @@ const data = {
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { handleSignOut } = UseAuthStore()
-  const { setTheme, theme } = useTheme()
-  const currentTheme = theme ?? "dark"
-  const ThemeIcon =
-    currentTheme === "light" ? Sun : currentTheme === "system" ? Monitor : Moon
-  const themeLabel =
-    currentTheme.charAt(0).toUpperCase() + currentTheme.slice(1)
+  const { resolvedTheme, setTheme, theme } = useTheme()
+  const isDark =
+    resolvedTheme === "dark" || (!resolvedTheme && theme !== "light")
+  const ThemeIcon = isDark ? Moon : Sun
+  const themeLabel = isDark ? "Dark" : "Light"
 
   return (
     <Sidebar collapsible="icon" {...props}>
@@ -139,40 +129,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       <SidebarFooter className="gap-2 p-4">
         <SidebarMenu>
           <SidebarMenuItem>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarMenuButton
-                  aria-label={`Appearance: ${themeLabel}`}
-                  className="h-12 rounded-xl border border-sidebar-border bg-transparent px-3 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-                >
-                  <ThemeIcon className="size-4" />
-                  <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                    Appearance
-                  </span>
-                  <span className="text-xs text-sidebar-foreground/80 group-data-[collapsible=icon]:hidden">
-                    {themeLabel}
-                  </span>
-                  <ChevronRight className="size-4 group-data-[collapsible=icon]:hidden" />
-                </SidebarMenuButton>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="start" className="w-48">
-                <DropdownMenuItem onClick={() => setTheme("light")}>
-                  <Sun className="size-4" />
-                  <span className="flex-1">Light</span>
-                  {currentTheme === "light" && <Check className="size-4" />}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("dark")}>
-                  <Moon className="size-4" />
-                  <span className="flex-1">Dark</span>
-                  {currentTheme === "dark" && <Check className="size-4" />}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setTheme("system")}>
-                  <Monitor className="size-4" />
-                  <span className="flex-1">System</span>
-                  {currentTheme === "system" && <Check className="size-4" />}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SidebarMenuButton
+              aria-label={`Switch to ${isDark ? "light" : "dark"} theme`}
+              aria-pressed={isDark}
+              onClick={() => setTheme(isDark ? "light" : "dark")}
+              className="h-12 rounded-xl border border-sidebar-border bg-transparent px-3 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            >
+              <ThemeIcon className="size-4" />
+              <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                Appearance
+              </span>
+              <span className="text-xs text-sidebar-foreground/80 group-data-[collapsible=icon]:hidden">
+                {themeLabel}
+              </span>
+            </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton
