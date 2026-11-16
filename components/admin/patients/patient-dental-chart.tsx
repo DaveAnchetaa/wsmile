@@ -32,21 +32,11 @@ type ToothEntry = {
 
 type EditingSurface = { tooth: number; surface: DentalChartSurface }
 
-const jaws: { label: string; rows: { label: string; teeth: readonly number[] }[] }[] = [
-  {
-    label: "Upper jaw",
-    rows: [
-      { label: "Primary", teeth: UPPER_PRIMARY_TOOTH_ORDER },
-      { label: "Permanent", teeth: UPPER_PERMANENT_TOOTH_ORDER },
-    ],
-  },
-  {
-    label: "Lower jaw",
-    rows: [
-      { label: "Permanent", teeth: LOWER_PERMANENT_TOOTH_ORDER },
-      { label: "Primary", teeth: LOWER_PRIMARY_TOOTH_ORDER },
-    ],
-  },
+const rows: { label: string; teeth: readonly number[] }[] = [
+  { label: "UPPER LABIAL", teeth: UPPER_PRIMARY_TOOTH_ORDER },
+  { label: "UPPER LINGUAL", teeth: UPPER_PERMANENT_TOOTH_ORDER },
+  { label: "LOWER LINGUAL", teeth: LOWER_PERMANENT_TOOTH_ORDER },
+  { label: "LOWER LABIAL", teeth: LOWER_PRIMARY_TOOTH_ORDER },
 ]
 
 const surfaces: (DentalChartSurface | null)[] = [
@@ -178,24 +168,15 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
           ) : (
             <>
               <div className="overflow-x-auto rounded-lg bg-muted/30 p-3 sm:p-5">
-                <div className="mx-auto min-w-[880px] max-w-5xl space-y-6">
-                  {jaws.map((jaw) => (
-                    <section key={jaw.label} aria-label={jaw.label} className="space-y-4">
-                      <div className="flex items-center gap-3">
-                        <span className="h-px flex-1 bg-border" />
-                        <h3 className="text-xs font-semibold text-muted-foreground">
-                          {jaw.label}
-                        </h3>
-                        <span className="h-px flex-1 bg-border" />
-                      </div>
-                      {jaw.rows.map((row) => (
-                        <div key={`${jaw.label}-${row.label}`} className="space-y-2">
-                          <p className="text-center text-[10px] font-medium text-muted-foreground">
-                            {row.label} teeth
-                          </p>
-                          <div className="flex justify-center gap-0.5">
-                            {row.teeth.map((tooth) => (
-                              <div key={tooth} className="flex w-[52px] shrink-0 flex-col items-center gap-1">
+                <div className="mx-auto min-w-[880px] max-w-5xl space-y-5">
+                  {rows.map((row) => (
+                    <section key={row.label} aria-label={row.label} className="space-y-2">
+                      <p className="text-center text-[10px] font-semibold tracking-wide text-muted-foreground">
+                        {row.label}
+                      </p>
+                      <div className="flex justify-center gap-0.5">
+                        {row.teeth.map((tooth) => (
+                          <div key={tooth} className="flex w-[52px] shrink-0 flex-col items-center gap-1">
                                 <span className="text-[10px] font-semibold tabular-nums text-muted-foreground">{tooth}</span>
                                 <div className="grid grid-cols-3 gap-px rounded-md bg-card/70 p-1">
                                   {surfaces.map((surface, index) => {
@@ -259,11 +240,9 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
                                     )
                                   })}
                                 </div>
-                              </div>
-                            ))}
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </section>
                   ))}
                 </div>
