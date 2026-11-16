@@ -21,7 +21,6 @@ import {
   CreditCard,
   LayoutDashboard,
   LogOut,
-  MessageCircle,
   Moon,
   Sun,
   Syringe,
@@ -46,11 +45,6 @@ const data = {
         <Users2
         />
       ),
-    },
-    {
-      title: "Chats",
-      url: "/admin/chat",
-      icon: <MessageCircle />,
     },
     {
       title: "Schedule",
