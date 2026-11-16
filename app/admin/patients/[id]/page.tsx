@@ -7,9 +7,7 @@ import Image from "next/image"
 import { format, startOfDay } from "date-fns"
 import {
   ArrowLeft,
-  Cake,
   CalendarDays,
-  CalendarPlus,
   Clock3,
   Mail,
   MapPin,
@@ -239,7 +237,7 @@ export default function StandalonePatientProfilePage() {
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-muted/40">
+      <SidebarInset className="bg-background">
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-2">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
@@ -260,11 +258,11 @@ export default function StandalonePatientProfilePage() {
 
           {isLoading ? (
             <div className="space-y-5">
-              <Card className="h-48 animate-pulse rounded-2xl bg-card" />
-              <Card className="h-[480px] animate-pulse rounded-2xl bg-card" />
+              <Card className="h-48 animate-pulse rounded-lg bg-card" />
+              <Card className="h-[480px] animate-pulse rounded-lg bg-card" />
             </div>
           ) : loadError || !patient ? (
-            <Card className="rounded-2xl border-border p-8 text-center">
+            <Card className="rounded-lg border-border p-8 text-center">
               <p className="font-semibold text-foreground">Patient profile unavailable</p>
               <p className="mt-2 text-sm text-muted-foreground">{loadError || "Patient not found."}</p>
               <Button asChild variant="outline" className="mt-5">
@@ -273,11 +271,10 @@ export default function StandalonePatientProfilePage() {
             </Card>
           ) : (
             <>
-              <Card className="relative overflow-hidden rounded-2xl border-border bg-card p-0 shadow-sm">
-                <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent" />
-                <div className="relative flex flex-col gap-6 p-5 pt-9 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-                  <div className="flex min-w-0 items-center gap-5">
-                    <div className="relative flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border-4 border-card bg-muted shadow-sm sm:size-24">
+              <Card className="overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
+                <div className="flex flex-col gap-5 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted sm:size-20">
                       {patient.photo_url ? (
                         <Image
                           src={patient.photo_url}
@@ -287,21 +284,20 @@ export default function StandalonePatientProfilePage() {
                           className="object-cover"
                         />
                       ) : (
-                        <UserRound className="size-9 text-muted-foreground" />
+                        <UserRound className="size-7 text-muted-foreground" />
                       )}
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="secondary" className="rounded-full uppercase tracking-[0.12em]">
-                          Clinic record
+                        <Badge variant="secondary" className="rounded-md">
+                          Clinic patient
                         </Badge>
-                        <span className="text-xs text-muted-foreground">No login account</span>
                       </div>
-                      <h1 className="mt-2 truncate text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                      <h1 className="mt-2 truncate text-2xl font-semibold text-foreground">
                         {patient.name}
                       </h1>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        Patient since {format(new Date(patient.created_at), "MMMM yyyy")}
+                        Added {format(new Date(patient.created_at), "MMMM yyyy")}
                       </p>
                     </div>
                   </div>
@@ -313,7 +309,7 @@ export default function StandalonePatientProfilePage() {
                       <Phone className="size-4" /> {patient.phone || "Phone not provided"}
                     </span>
                     <span className="inline-flex items-center gap-2">
-                      <Cake className="size-4" />
+                      <CalendarDays className="size-4" />
                       {patient.birthdate
                         ? format(new Date(`${patient.birthdate}T12:00:00`), "MMM d, yyyy")
                         : "Birthdate not provided"}
@@ -324,13 +320,13 @@ export default function StandalonePatientProfilePage() {
               </Card>
 
               <div className="grid gap-4 sm:grid-cols-3">
-                <Card className="rounded-2xl border-border p-5 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Visits on record</p>
-                  <p className="mt-2 text-3xl font-semibold tabular-nums text-foreground">{appointments.length}</p>
+                <Card className="rounded-lg border-border p-5 shadow-sm">
+                  <p className="text-sm font-medium text-muted-foreground">Visits on record</p>
+                  <p className="mt-2 text-2xl font-semibold tabular-nums text-foreground">{appointments.length}</p>
                   <p className="mt-1 text-sm text-muted-foreground">All scheduled clinic visits</p>
                 </Card>
-                <Card className="rounded-2xl border-border p-5 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Next visit</p>
+                <Card className="rounded-lg border-border p-5 shadow-sm">
+                  <p className="text-sm font-medium text-muted-foreground">Next visit</p>
                   <p className="mt-2 text-lg font-semibold text-foreground">
                     {upcomingAppointments[0]?.appointment_date
                       ? format(new Date(upcomingAppointments[0].appointment_date), "MMM d, yyyy")
@@ -342,8 +338,8 @@ export default function StandalonePatientProfilePage() {
                       : "Book a visit below"}
                   </p>
                 </Card>
-                <Card className="rounded-2xl border-border p-5 shadow-sm">
-                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">Dental record</p>
+                <Card className="rounded-lg border-border p-5 shadow-sm">
+                  <p className="text-sm font-medium text-muted-foreground">Dental record</p>
                   <p className="mt-2 text-lg font-semibold text-foreground">Tooth-by-tooth</p>
                   <p className="mt-1 text-sm text-muted-foreground">Clinical findings and surface notes</p>
                 </Card>
@@ -352,13 +348,13 @@ export default function StandalonePatientProfilePage() {
               <PatientDentalChart patientId={id} />
 
               <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
-                <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 shadow-sm">
+                <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
                   <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
                     <div>
-                      <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Visits & follow-up</p>
-                      <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">Patient schedule</h2>
+                      <h2 className="text-lg font-semibold text-foreground">Patient schedule</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">Visits and follow-up</p>
                     </div>
-                    <Badge variant="secondary" className="rounded-full">
+                    <Badge variant="secondary" className="rounded-md">
                       {upcomingAppointments.length} upcoming
                     </Badge>
                   </div>
@@ -405,17 +401,9 @@ export default function StandalonePatientProfilePage() {
                   </div>
                 </Card>
 
-                <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 shadow-sm">
+                <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
                   <div className="border-b border-border px-5 py-5 sm:px-7">
-                    <div className="flex items-center gap-3">
-                      <div className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                        <CalendarPlus className="size-5" />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Plan a visit</p>
-                        <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">New appointment</h2>
-                      </div>
-                    </div>
+                    <h2 className="text-lg font-semibold text-foreground">New appointment</h2>
                     <p className="mt-3 text-sm text-muted-foreground">
                       Booking for <span className="font-medium text-foreground">{patient.name}</span>
                     </p>

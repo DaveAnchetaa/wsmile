@@ -20,7 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { toast } from "sonner"
-import { Check, LoaderCircle, ScanLine } from "lucide-react"
+import { Check, LoaderCircle } from "lucide-react"
 
 type ToothEntry = {
   id: string
@@ -150,26 +150,20 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
 
   return (
     <>
-      <Card className="gap-0 overflow-hidden rounded-2xl border-border bg-card p-0 shadow-sm">
+      <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
-          <div className="flex items-start gap-3">
-            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-              <ScanLine className="size-5" />
-            </div>
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Odontogram</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight text-foreground">Dental chart</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Select a colored surface to record its condition.
-              </p>
-            </div>
+          <div>
+            <h2 className="text-lg font-semibold text-foreground">Dental chart</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Select a surface to record its condition.
+            </p>
           </div>
-          <Badge variant="secondary" className="rounded-full px-3 py-1">
+          <Badge variant="secondary" className="rounded-md">
             {markedCount} {markedCount === 1 ? "finding" : "findings"}
           </Badge>
         </div>
 
-        <div className="space-y-6 p-5 sm:p-7">
+        <div className="space-y-5 p-5 sm:p-6">
           {error ? (
             <p role="alert" className="rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               {error}
@@ -183,20 +177,20 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
             </div>
           ) : (
             <>
-              <div className="overflow-x-auto rounded-xl bg-muted/30 p-4 sm:p-6">
-                <div className="mx-auto min-w-[880px] max-w-5xl space-y-7">
+              <div className="overflow-x-auto rounded-lg bg-muted/30 p-3 sm:p-5">
+                <div className="mx-auto min-w-[880px] max-w-5xl space-y-6">
                   {jaws.map((jaw) => (
                     <section key={jaw.label} aria-label={jaw.label} className="space-y-4">
                       <div className="flex items-center gap-3">
                         <span className="h-px flex-1 bg-border" />
-                        <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+                        <h3 className="text-xs font-semibold text-muted-foreground">
                           {jaw.label}
                         </h3>
                         <span className="h-px flex-1 bg-border" />
                       </div>
                       {jaw.rows.map((row) => (
                         <div key={`${jaw.label}-${row.label}`} className="space-y-2">
-                          <p className="text-center text-[10px] font-medium uppercase tracking-[0.12em] text-muted-foreground/80">
+                          <p className="text-center text-[10px] font-medium text-muted-foreground">
                             {row.label} teeth
                           </p>
                           <div className="flex justify-center gap-0.5">
@@ -276,7 +270,7 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
               </div>
 
               {markedCount === 0 ? (
-                <p className="rounded-lg border border-dashed border-border px-4 py-3 text-center text-sm text-muted-foreground">
+                <p className="rounded-md border border-dashed border-border px-4 py-3 text-center text-sm text-muted-foreground">
                   No findings recorded yet. Unmarked surfaces are shown as healthy.
                 </p>
               ) : null}
