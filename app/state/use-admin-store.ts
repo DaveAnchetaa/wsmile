@@ -160,9 +160,15 @@ export const UseAdminStore = create<AppointmentState>((set, get) => ({
             const result = await fetch(`/api/admin/appointment?${params.toString()}`)
             const res = await result.json()
 
+            if (!result.ok || !Array.isArray(res.data)) {
+                throw new Error(res.error || "Unable to load appointments.")
+            }
+
             set({ appointment: res.data })
         } catch (error) {
-            console.log(error)
+            set({ appointment: [] })
+            console.error("Unable to load appointments", error)
+            toast.error(error instanceof Error ? error.message : "Unable to load appointments.")
         } finally {
             set({ isFetching: false })
         }
@@ -205,11 +211,19 @@ export const UseAdminStore = create<AppointmentState>((set, get) => ({
             const result = await fetch(`/api/admin/patient?page=${page}&limit=10&branch=${branch}`)
             const res = await result.json()
 
-            set({ appointment: res.data })
-            set({ count: res.pagination.totalPages })
-            set({ dataCount: res.pagination.total })
+            if (!result.ok || !Array.isArray(res.data) || !res.pagination) {
+                throw new Error(res.error || "Unable to load patient appointments.")
+            }
+
+            set({
+                appointment: res.data,
+                count: res.pagination.totalPages,
+                dataCount: res.pagination.total,
+            })
         } catch (error) {
-            console.log(error)
+            set({ appointment: [], count: 0, dataCount: 0 })
+            console.error("Unable to load patient appointments", error)
+            toast.error(error instanceof Error ? error.message : "Unable to load patient appointments.")
         } finally {
             set({ isFetching: false })
         }

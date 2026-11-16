@@ -6,7 +6,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { getAdminBranch } from "@/app/lib/admin-branch"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -100,6 +100,7 @@ export default function PatientsPage() {
   const [page, setPage] = useState(1)
   const [filterStatus, setFilterStatus] = useState<string>("all")
   const [patientQuery, setPatientQuery] = useState("")
+  const [isLoadingUsers, setIsLoadingUsers] = useState(false)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
   const [editingAppointment, setEditingAppointment] = useState<typeof appointment[number] | null>(null)
@@ -127,14 +128,29 @@ export default function PatientsPage() {
   const [editPriority, setEditPriority] = useState("routine")
   const [isEditing, setIsEditing] = useState(false)
   const [editError, setEditError] = useState("")
+  const usersLoaded = useRef(patients.length > 0 || dentists.length > 0)
+  const usersRequest = useRef<Promise<void> | null>(null)
 
   useEffect(() => {
-    const savedBranch = getAdminBranch()
+    const branch = getAdminBranch()
 
-    if (!savedBranch) return
+    if (!branch) return
 
-    void handleGetAllPatient(page, savedBranch)
-    void handleGetPatientMetrics(savedBranch)
+    void handleGetAllPatient(page, branch)
+  }, [handleGetAllPatient, page])
+
+  useEffect(() => {
+    const branch = getAdminBranch()
+
+    if (!branch) return
+
+    void handleGetPatientMetrics(branch)
+  }, [handleGetPatientMetrics])
+
+  useEffect(() => {
+    const branch = getAdminBranch()
+
+    if (!branch) return
 
     const channel = supabase
       .channel("public:patients")
@@ -144,8 +160,10 @@ export default function PatientsPage() {
         table: "appointment"
       },
         async () => {
-          await handleGetAllPatient(page, savedBranch as string)
-          await handleGetPatientMetrics(savedBranch as string)
+          await Promise.all([
+            handleGetAllPatient(page, branch),
+            handleGetPatientMetrics(branch),
+          ])
         })
       .subscribe()
 
@@ -153,10 +171,6 @@ export default function PatientsPage() {
       void supabase.removeChannel(channel)
     }
   }, [handleGetAllPatient, handleGetPatientMetrics, page])
-
-  useEffect(() => {
-    void handleGetUsers()
-  }, [handleGetUsers])
 
   const resetForm = () => {
     setPatientId("")
@@ -169,6 +183,34 @@ export default function PatientsPage() {
     setNextVisitDate(undefined)
     setNextVisitTime("09:00")
     setFormError("")
+  }
+
+  const ensureUsersLoaded = () => {
+    if (usersLoaded.current || patients.length > 0 || dentists.length > 0) {
+      return Promise.resolve()
+    }
+
+    if (!usersRequest.current) {
+      setIsLoadingUsers(true)
+      usersRequest.current = handleGetUsers()
+        .then(() => {
+          usersLoaded.current = true
+        })
+        .finally(() => {
+          usersRequest.current = null
+          setIsLoadingUsers(false)
+        })
+    }
+
+    return usersRequest.current
+  }
+
+  const openAddPatientDialog = () => {
+    resetForm()
+    setDialogOpen(true)
+    void ensureUsersLoaded().catch((error) => {
+      setFormError(error instanceof Error ? error.message : "Unable to load people.")
+    })
   }
 
   const matchingPatients = patients.filter((patient) =>
@@ -184,7 +226,8 @@ export default function PatientsPage() {
   )
   const selectedEditDentist = dentists.find((dentist) => dentist.id === editDentistId)
   const normalizedPatientQuery = patientQuery.trim().toLowerCase().replace(/^#/, "")
-  const filteredAppointments = appointment.filter((item) => {
+  const appointmentList = Array.isArray(appointment) ? appointment : []
+  const filteredAppointments = appointmentList.filter((item) => {
     const matchesSearch =
       !normalizedPatientQuery ||
       item.patient.name.toLowerCase().includes(normalizedPatientQuery) ||
@@ -193,6 +236,8 @@ export default function PatientsPage() {
 
     return matchesSearch && matchesStatus
   })
+  const firstResult = dataCount === 0 ? 0 : (page - 1) * 10 + 1
+  const lastResult = Math.min(page * 10, dataCount)
 
   const handleAddPatient = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -240,6 +285,9 @@ export default function PatientsPage() {
     setEditPriority(item.priority || "routine")
     setEditError("")
     setEditDialogOpen(true)
+    void ensureUsersLoaded().catch((error) => {
+      setEditError(error instanceof Error ? error.message : "Unable to load dentists.")
+    })
   }
 
   const handleEditAppointment = async (event: FormEvent<HTMLFormElement>) => {
@@ -283,30 +331,24 @@ export default function PatientsPage() {
       label: "NEW PATIENTS",
       value: newPatients.toString(),
       icon: UserPlus,
-      iconBg: "bg-destructive/10",
-      iconColor: "text-primary",
     },
     {
       label: "APPOINTMENTS TODAY",
       value: appointmentsToday.toString(),
       icon: CalendarCheck,
-      iconBg: "bg-blue-100 dark:bg-blue-950/40",
-      iconColor: "text-blue-600 dark:text-blue-300",
     },
     {
       label: "RETENTION RATE",
       value: `${retentionRate.toFixed(1)}%`,
       icon: CheckCircle2,
-      iconBg: "bg-emerald-100 dark:bg-emerald-950/40",
-      iconColor: "text-emerald-600 dark:text-emerald-300",
     },
   ]
 
   return (
     <SidebarProvider>
       <AppSidebar />
-      <SidebarInset className="bg-muted">
-        <header className="sticky top-0 z-20 bg-card border border-b flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 justify-between">
+      <SidebarInset className="bg-background">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-2">
           <div className="flex items-center gap-2 px-4">
             <SidebarTrigger className="-ml-1" />
           </div>
@@ -315,7 +357,7 @@ export default function PatientsPage() {
           </div>
         </header>
 
-        <div className="p-3 pt-6 sm:p-6 sm:pt-10">
+        <div className="mx-auto w-full max-w-[1600px] space-y-6 p-3 pt-6 sm:p-6 sm:pt-8">
           <div className="flex items-start justify-between gap-4 flex-wrap">
             <div>
               <h1 className="text-2xl font-bold">Patient Directory</h1>
@@ -323,13 +365,34 @@ export default function PatientsPage() {
                 Manage and oversee clinical patient records across all locations.
               </p>
             </div>
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={() => setDialogOpen(true)}>
+            <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={openAddPatientDialog}>
               <Plus className="size-4" />
               Add Patient
             </Button>
           </div>
 
-          <Card className="mt-6 flex-row items-center gap-3 px-4 py-3 flex-wrap border-none shadow-none">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {summaryStats.map((stat) => (
+              <Card
+                key={stat.label}
+                className="flex-row items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 shadow-sm"
+              >
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-muted-foreground">
+                    {stat.label}
+                  </p>
+                  <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
+                    {stat.value}
+                  </p>
+                </div>
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted">
+                  <stat.icon className="size-5 text-muted-foreground" />
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="flex flex-row flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
             <div className="relative w-full max-w-72">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
@@ -360,11 +423,11 @@ export default function PatientsPage() {
               </SelectContent>
             </Select>
             <span className="ml-auto text-sm text-muted-foreground">
-              Showing {page} to {count} of {dataCount} patients
+              Showing {firstResult}–{lastResult} of {dataCount} records
             </span>
           </Card>
 
-          <Card className="mt-6 overflow-hidden border-none shadow-none p-0 gap-0">
+          <Card className="gap-0 overflow-hidden rounded-lg border border-border bg-card p-0 shadow-sm">
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
@@ -459,7 +522,7 @@ export default function PatientsPage() {
               </TableBody>
             </Table>
 
-            <div className="flex items-center gap-2 px-6 py-4 bg-muted/50">
+            <div className="flex items-center gap-2 border-t border-border bg-muted/30 px-6 py-4">
               <Button variant="outline" size="icon" className="size-8" onClick={() => setPage(() => page - 1)} disabled={page === 1}>
                 <ChevronDown className="size-4 rotate-90" />
               </Button>
@@ -482,29 +545,6 @@ export default function PatientsPage() {
               </Button>
             </div>
           </Card>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-            {summaryStats.map((stat) => (
-              <Card
-                key={stat.label}
-                className="flex-row items-center gap-4 p-5 border-none shadow-none"
-              >
-                <div
-                  className={`size-11 rounded-xl flex items-center justify-center shrink-0 ${stat.iconBg}`}
-                >
-                  <stat.icon className={`size-5 ${stat.iconColor}`} />
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-muted-foreground tracking-wide">
-                    {stat.label}
-                  </p>
-                  <div className="flex items-baseline gap-2">
-                    <p className="text-2xl font-bold text-foreground">{stat.value}</p>
-                  </div>
-                </div>
-              </Card>
-            ))}
-          </div>
         </div>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -558,7 +598,9 @@ export default function PatientsPage() {
                           </Button>
                         ))}
                         {matchingPatients.length === 0 && (
-                          <p className="px-2 py-2 text-sm text-muted-foreground">No patients found.</p>
+                          <p className="px-2 py-2 text-sm text-muted-foreground">
+                            {isLoadingUsers ? "Loading patients..." : "No patients found."}
+                          </p>
                         )}
                       </div>
                     )}
@@ -605,7 +647,9 @@ export default function PatientsPage() {
                           </Button>
                         ))}
                         {matchingDentists.length === 0 && (
-                          <p className="px-2 py-2 text-sm text-muted-foreground">No dentists found.</p>
+                          <p className="px-2 py-2 text-sm text-muted-foreground">
+                            {isLoadingUsers ? "Loading dentists..." : "No dentists found."}
+                          </p>
                         )}
                       </div>
                     )}
@@ -733,7 +777,11 @@ export default function PatientsPage() {
                             {dentist.name}
                           </Button>
                         ))}
-                        {editDentistMatches.length === 0 && <p className="px-2 py-2 text-sm text-muted-foreground">No dentists found.</p>}
+                        {editDentistMatches.length === 0 && (
+                          <p className="px-2 py-2 text-sm text-muted-foreground">
+                            {isLoadingUsers ? "Loading dentists..." : "No dentists found."}
+                          </p>
+                        )}
                       </div>
                     )}
                   </div>

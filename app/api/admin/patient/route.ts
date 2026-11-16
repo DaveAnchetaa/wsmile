@@ -23,10 +23,10 @@ export async function GET(req: NextRequest) {
             .range(from, to)
 
         if (error) {
-            console.log(error)
+            console.error("Unable to load patient appointments", error)
             return NextResponse.json(
-                { success: false },
-                { status: 400 }
+                { success: false, error: "Unable to load patient appointments." },
+                { status: 500 }
             );
         }
 
@@ -41,11 +41,11 @@ export async function GET(req: NextRequest) {
             }
         }, { status: 200 })
     } catch (error) {
-        console.log(error);
+        console.error("Unable to load patient appointments", error);
 
         return NextResponse.json(
-            { success: false },
-            { status: 400 }
+            { success: false, error: "Unable to load patient appointments." },
+            { status: 500 }
         );
     }
 }
