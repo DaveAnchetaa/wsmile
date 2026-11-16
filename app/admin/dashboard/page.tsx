@@ -52,7 +52,7 @@ export default function Page() {
   const revenuePercentage = 10.5
   const newPatients = 12
   const completionRate = 92
-  const urgentAlerts = 1
+  const birthdaysToday = 2
   const getInitials = useInitials()
   const [date, setDate] = useState(new Date())
   const router = useRouter()
@@ -94,13 +94,10 @@ export default function Page() {
         : "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-700 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-950/50",
     },
     {
-      label: "Urgent Alerts",
-      value: urgentAlerts.toString().padStart(2, "0"),
-      badge: urgentAlerts > 0 ? "Action Required" : "All clear",
-      badgeClass: urgentAlerts > 0
-        ? "bg-primary/15 text-primary hover:bg-primary/15"
-        : "bg-muted text-muted-foreground hover:bg-muted",
-      danger: urgentAlerts > 0,
+      label: "Birthdays Today",
+      value: birthdaysToday.toString().padStart(2, "0"),
+      badge: "Today",
+      badgeClass: "bg-muted text-muted-foreground hover:bg-muted",
     },
   ]
 
@@ -154,16 +151,13 @@ export default function Page() {
               {stats.map((stat) => (
                 <Card
                   key={stat.label}
-                  className={cn(
-                    "flex flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-sm",
-                    stat.danger ? "border-l-4 border-l-red-600" : ""
-                  )}
+                  className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-sm"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <p className={cn("text-sm", stat.danger ? "font-medium text-primary" : "text-muted-foreground")}>{stat.label}</p>
+                    <p className="text-sm text-muted-foreground">{stat.label}</p>
                     <Badge className={stat.badgeClass}>{stat.badge}</Badge>
                   </div>
-                  <p className={cn("text-3xl font-semibold tabular-nums tracking-tight", stat.danger ? "text-primary" : "text-foreground")}>{stat.value}</p>
+                  <p className="text-3xl font-semibold tabular-nums tracking-tight text-foreground">{stat.value}</p>
                 </Card>
               ))}
             </div>
