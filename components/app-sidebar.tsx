@@ -9,7 +9,6 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarHeader,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
@@ -113,7 +112,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               className="h-12 cursor-default px-0 hover:bg-transparent active:bg-transparent"
             >
               <span className="min-w-0 flex-1 truncate text-[21px] font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
-                WhiteSmile<span className="text-primary">.</span>
+                WhiteSmile
               </span>
               <span className="sr-only">WhiteSmile Admin</span>
             </SidebarMenuButton>
@@ -121,9 +120,6 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroupLabel className="mb-2 h-7 px-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-sidebar-foreground/55">
-          Workspace
-        </SidebarGroupLabel>
         <NavMain items={data.navMain} />
       </SidebarContent>
       <SidebarFooter className="gap-2 p-4">
