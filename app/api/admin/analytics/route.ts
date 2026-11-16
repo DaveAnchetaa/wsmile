@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     const [{ data: appointments, error: appointmentsError }, { data: billing, error: billingError }] = await Promise.all([
       supabase
         .from("appointment")
-        .select("id, patient_id, doctor, treatment, status, appointment_date, patient:user!appointment_patient_id_user_id_fk(name, birthdate), doctor_user:user!appointment_doctor_user_id_fk(name, image)")
+        .select("id, patient_id, clinic_patient_id, doctor, treatment, status, appointment_date, patient_user:user!appointment_patient_id_user_id_fk(name, birthdate), clinic_patient:clinic_patient!appointment_clinic_patient_id_clinic_patient_id_fk(name, birthdate), doctor_user:user!appointment_doctor_user_id_fk(name, image)")
         .eq("branch", branch)
         .gte("appointment_date", yearStart.toISOString()),
       supabase
@@ -61,8 +61,14 @@ export async function GET(request: NextRequest) {
     const currentBilling = billingRows.filter((item) => isInRange(item.paid_at, currentStart, now))
     const previousBilling = billingRows.filter((item) => isInRange(item.paid_at, previousStart, currentStart))
     const sumBills = (rows: typeof billingRows) => rows.reduce((sum, item) => sum + Number(item.bill ?? 0), 0)
-    const patientIds = new Set(currentAppointments.map((item) => item.patient_id))
-    const previousPatientIds = new Set(previousAppointments.map((item) => item.patient_id))
+    const patientKey = (item: (typeof appointmentRows)[number]) =>
+      item.clinic_patient_id
+        ? `clinic:${item.clinic_patient_id}`
+        : item.patient_id
+          ? `user:${item.patient_id}`
+          : null
+    const patientIds = new Set(currentAppointments.map(patientKey).filter((id): id is string => id !== null))
+    const previousPatientIds = new Set(previousAppointments.map(patientKey).filter((id): id is string => id !== null))
 
     const monthKeys = Array.from({ length: 12 }, (_, index) => {
       const date = new Date(now.getFullYear(), index, 1)
@@ -82,8 +88,10 @@ export async function GET(request: NextRequest) {
     const demographics = ageGroups.map((group) => ({
       label: group.label,
       value: [...patientIds].filter((id) => {
-        const appointment = currentAppointments.find((item) => item.patient_id === id)
-        const patient = Array.isArray(appointment?.patient) ? appointment.patient[0] : appointment?.patient
+        const appointment = currentAppointments.find((item) => patientKey(item) === id)
+        const userPatient = Array.isArray(appointment?.patient_user) ? appointment.patient_user[0] : appointment?.patient_user
+        const clinicPatient = Array.isArray(appointment?.clinic_patient) ? appointment.clinic_patient[0] : appointment?.clinic_patient
+        const patient = clinicPatient ?? userPatient
         const age = getAge(patient?.birthdate ?? null)
         return age !== null && age >= group.min && age <= group.max
       }).length,

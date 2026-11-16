@@ -3,9 +3,9 @@ import { supabaseAdmin } from "@/utils/supabase/server"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 
-type Patient = { id: string; image: string | null; name: string }
+type Patient = { id: string; image?: string | null; name: string }
 
-function getPatient(patient: Patient | Patient[] | null) {
+function getPatient(patient: Patient | Patient[] | null | undefined) {
   return Array.isArray(patient) ? patient[0] ?? null : patient
 }
 
@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
   try {
     const { data, error } = await supabaseAdmin
       .from("appointment")
-      .select("id, appointment_date, method, status, treatment, patient:user!appointment_patient_id_user_id_fk(id, image, name)")
+      .select("id, appointment_date, method, status, treatment, patient_user:user!appointment_patient_id_user_id_fk(id, image, name), clinic_patient:clinic_patient!appointment_clinic_patient_id_clinic_patient_id_fk(id, name)")
       .eq("doctor", session.user.id)
       .gte("appointment_date", startDate.toISOString())
       .lt("appointment_date", endDate.toISOString())
@@ -34,14 +34,16 @@ export async function GET(request: NextRequest) {
     if (error) throw error
 
     const appointments = (data ?? []).flatMap((appointment) => {
-      const patient = getPatient(appointment.patient as Patient | Patient[] | null)
-      if (!patient || !appointment.appointment_date) return []
+      const patient = getPatient(appointment.clinic_patient as Patient | Patient[] | null)
+        ?? getPatient(appointment.patient_user as Patient | Patient[] | null)
+      if (!appointment.appointment_date) return []
+      if (!patient) throw new Error(`Appointment ${appointment.id} is missing patient information.`)
 
       return [{
         appointmentDate: appointment.appointment_date,
         id: appointment.id,
         method: appointment.method,
-        patient,
+        patient: { id: patient.id, name: patient.name, image: patient.image ?? null },
         status: appointment.status,
         treatment: appointment.treatment,
       }]

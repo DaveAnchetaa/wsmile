@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index, date, integer, numeric, unique, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, date, integer, numeric, unique, jsonb, check } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -80,13 +80,33 @@ export const verification = pgTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
+export const clinicPatient = pgTable(
+  "clinic_patient",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    email: text("email"),
+    phone: text("phone"),
+    birthdate: date("birthdate"),
+    sex: text("sex"),
+    photoPath: text("photo_path"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .defaultNow()
+      .$onUpdate(() => new Date())
+      .notNull(),
+  },
+  (table) => [index("clinic_patient_name_idx").on(table.name)],
+);
+
 export const appointment = pgTable(
   "appointment",
   {
     id: text("id").primaryKey(),
     patientId: text("patient_id")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+      .references(() => user.id, { onDelete: "cascade" }),
+    clinicPatientId: text("clinic_patient_id")
+      .references(() => clinicPatient.id, { onDelete: "restrict" }),
     appointment_date: timestamp("appointment_date", { withTimezone: true }),
     treatment: text("treatment"),
     method: text("method"),
@@ -102,6 +122,12 @@ export const appointment = pgTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
+  (table) => [
+    check(
+      "appointment_single_patient_source_check",
+      sql`(${table.patientId} IS NOT NULL AND ${table.clinicPatientId} IS NULL) OR (${table.patientId} IS NULL AND ${table.clinicPatientId} IS NOT NULL)`,
+    ),
+  ],
 );
 
 export const audit = pgTable(
@@ -126,8 +152,9 @@ export const billing = pgTable(
   {
     id: text("id").primaryKey(),
     patientId: text("patient_id")
-      .references(() => user.id, { onDelete: "cascade" })
-      .notNull(),
+      .references(() => user.id, { onDelete: "cascade" }),
+    clinicPatientId: text("clinic_patient_id")
+      .references(() => clinicPatient.id, { onDelete: "restrict" }),
     appointmentId: text("appointment_id")
       .references(() => appointment.id, { onDelete: "cascade" })
       .notNull(),
@@ -141,6 +168,12 @@ export const billing = pgTable(
       .$onUpdate(() => /* @__PURE__ */ new Date())
       .notNull(),
   },
+  (table) => [
+    check(
+      "billing_single_patient_source_check",
+      sql`(${table.patientId} IS NOT NULL AND ${table.clinicPatientId} IS NULL) OR (${table.patientId} IS NULL AND ${table.clinicPatientId} IS NOT NULL)`,
+    ),
+  ],
 );
 
 export const passwordResetRequest = pgTable(

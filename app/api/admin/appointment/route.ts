@@ -30,9 +30,7 @@ export async function GET(req: NextRequest) {
     try {
         let query = supabase
             .from("appointment")
-            .select(`*,
-                patient:user!appointment_patient_id_user_id_fk (*),
-                doctor:user!appointment_doctor_user_id_fk (*)`)
+            .select("*, patient_user:user!appointment_patient_id_user_id_fk(id, name, email, image, birthdate), clinic_patient:clinic_patient!appointment_clinic_patient_id_clinic_patient_id_fk(id, name, email, birthdate), doctor:user!appointment_doctor_user_id_fk(*)")
             .eq("branch", savedBranch)
 
         if (start && end) {
@@ -46,23 +44,42 @@ export async function GET(req: NextRequest) {
         const { data, error } = await query.order("appointment_date", { ascending: true })
 
         if (error) {
-            console.log(error)
+            console.error("Unable to load appointments", error)
             return NextResponse.json(
-                { success: false },
-                { status: 400 }
+                { success: false, error: "Unable to load appointments." },
+                { status: 500 }
             );
         }
 
+        const normalizedAppointments = (data ?? []).map((appointment) => {
+            const userPatient = Array.isArray(appointment.patient_user)
+                ? appointment.patient_user[0]
+                : appointment.patient_user;
+            const clinicPatient = Array.isArray(appointment.clinic_patient)
+                ? appointment.clinic_patient[0]
+                : appointment.clinic_patient;
+            const patient = clinicPatient ?? userPatient;
+
+            if (!patient) {
+                throw new Error(`Appointment ${appointment.id} is missing patient information.`)
+            }
+
+            return {
+                ...appointment,
+                patient: { ...patient, image: patient.image ?? null },
+            }
+        })
+
         return NextResponse.json({
             success: true,
-            data
+            data: normalizedAppointments,
         }, { status: 200 })
     } catch (error) {
-        console.log(error);
+        console.error("Unable to load appointments", error);
 
         return NextResponse.json(
-            { success: false },
-            { status: 400 }
+            { success: false, error: "Unable to load appointments." },
+            { status: 500 }
         );
     }
 }
@@ -70,6 +87,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: Request) {
     const body = await req.json()
     const patient_id = typeof body.patient_id === "string" ? body.patient_id.trim() : ""
+    const clinic_patient_id = typeof body.clinic_patient_id === "string" ? body.clinic_patient_id.trim() : ""
     const doctor = typeof body.doctor === "string" ? body.doctor.trim() : ""
     const branch = typeof body.branch === "string" ? body.branch.trim() : ""
     const appointment_date = body.appointment_date || null
@@ -78,7 +96,7 @@ export async function POST(req: Request) {
     const allowedPriorities = ["urgent", "critical", "moderate", "routine"]
     const priority = typeof body.priority === "string" ? body.priority.trim().toLowerCase() : "routine"
     try {
-        if (!patient_id || !doctor || !branch || !appointment_date) {
+        if ((!patient_id && !clinic_patient_id) || (patient_id && clinic_patient_id) || !doctor || !branch || !appointment_date) {
             return NextResponse.json(
                 { success: false, error: "Patient, dentist, branch, and appointment date are required." },
                 { status: 400 }
@@ -103,7 +121,8 @@ export async function POST(req: Request) {
             .from("appointment")
             .insert({
                 id: `apt-${randomUUID().split("-")[0]}`,
-                patient_id,
+                patient_id: patient_id || null,
+                clinic_patient_id: clinic_patient_id || null,
                 appointment_date,
                 branch,
                 doctor,
@@ -124,13 +143,14 @@ export async function POST(req: Request) {
             }
             throw error
         }
-        await logAdminAction("Added appointment", patient_id)
+        await logAdminAction("Added appointment", patient_id || null)
 
         const { error: errorBilling } = await supabase
             .from("billing")
             .insert({
                 id: `ws-${randomUUID().split("-")[0]}`,
-                patient_id,
+                patient_id: patient_id || null,
+                clinic_patient_id: clinic_patient_id || null,
                 appointment_id: data?.id,
                 bill: getAppointmentFee(treatment) === null ? null : String(getAppointmentFee(treatment)),
                 status: "pending",
@@ -196,7 +216,7 @@ export async function PATCH(req: Request) {
 
         const { data: previous, error: previousError } = await supabase
             .from("appointment")
-            .select("status, patient_id, treatment")
+            .select("status, patient_id, clinic_patient_id, treatment")
             .eq("id", id)
             .eq("branch", branch)
             .maybeSingle()
@@ -232,6 +252,7 @@ export async function PATCH(req: Request) {
                     : await supabase.from("billing").insert({
                         id: `ws-${randomUUID().split("-")[0]}`,
                         patient_id: data.patient_id,
+                        clinic_patient_id: data.clinic_patient_id,
                         appointment_id: id,
                         bill: String(fee),
                         status: "pending",
@@ -251,11 +272,10 @@ export async function PATCH(req: Request) {
                 console.error("Appointment confirmed, but RESEND_API_KEY is not configured")
             } else {
                 try {
-                    const { data: patient, error: patientError } = await supabase
-                        .from("user")
-                        .select("name, email")
-                        .eq("id", data.patient_id)
-                        .maybeSingle()
+                    const patientQuery = data.clinic_patient_id
+                        ? supabase.from("clinic_patient").select("name, email").eq("id", data.clinic_patient_id)
+                        : supabase.from("user").select("name, email").eq("id", data.patient_id)
+                    const { data: patient, error: patientError } = await patientQuery.maybeSingle()
                     if (patientError) throw patientError
                     if (!patient?.email) throw new Error("Patient email address not found")
 

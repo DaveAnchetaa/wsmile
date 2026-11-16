@@ -8,6 +8,27 @@
       "when": 1794822721349,
       "tag": "0000_mean_mikhail_rasputin",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794831220632,
+      "tag": "0001_standalone-patients",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794832352173,
+      "tag": "0002_clinic-patient-sex",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794832626999,
+      "tag": "0003_clinic-patient-contact-photo",
+      "breakpoints": true
     }
   ]
 }

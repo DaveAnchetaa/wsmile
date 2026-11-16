@@ -16,7 +16,7 @@ export async function GET(req: NextRequest) {
     try {
         const { data, error } = await supabase
             .from("appointment")
-            .select("patient_id, appointment_date, status, patient:user!appointment_patient_id_user_id_fk(created_at)")
+            .select("patient_id, clinic_patient_id, appointment_date, status, patient_user:user!appointment_patient_id_user_id_fk(created_at), clinic_record:clinic_patient!appointment_clinic_patient_id_clinic_patient_id_fk(created_at)")
             .eq("branch", branch);
 
         if (error) {
@@ -29,20 +29,33 @@ export async function GET(req: NextRequest) {
         const newPatients = new Set<string>();
 
         for (const appointment of appointments) {
-            patientAppointments.set(
-                appointment.patient_id,
-                (patientAppointments.get(appointment.patient_id) ?? 0) + 1,
-            );
+            const patientKey = appointment.clinic_patient_id
+                ? `clinic:${appointment.clinic_patient_id}`
+                : appointment.patient_id
+                    ? `user:${appointment.patient_id}`
+                    : null;
+            if (!patientKey) {
+                throw new Error("Appointment is missing its patient reference.")
+            }
+            patientAppointments.set(patientKey, (patientAppointments.get(patientKey) ?? 0) + 1);
 
-            const patient = appointment.patient as
+            const patientUser = appointment.patient_user as
                 | { created_at?: string }
                 | { created_at?: string }[]
                 | null;
-            const createdAt = Array.isArray(patient)
-                ? patient[0]?.created_at
-                : patient?.created_at;
+            const clinicRecord = appointment.clinic_record as
+                | { created_at?: string }
+                | { created_at?: string }[]
+                | null;
+            const patientCreatedAt = Array.isArray(patientUser)
+                ? patientUser[0]?.created_at
+                : patientUser?.created_at;
+            const clinicCreatedAt = Array.isArray(clinicRecord)
+                ? clinicRecord[0]?.created_at
+                : clinicRecord?.created_at;
+            const createdAt = clinicCreatedAt ?? patientCreatedAt;
             if (createdAt && new Date(createdAt) >= startOfMonth) {
-                newPatients.add(appointment.patient_id);
+                newPatients.add(patientKey);
             }
         }
 

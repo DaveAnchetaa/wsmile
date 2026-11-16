@@ -110,12 +110,13 @@ export default function BillingPage() {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })
+  const billingRecords = Array.isArray(billing) ? billing : []
 
-  const overduePayments = billing.filter(
+  const overduePayments = billingRecords.filter(
     (invoice) => invoice.status?.toLowerCase() === "overdue"
   ).length
 
-  const editingInvoice = billing.find((invoice) => invoice.id === editingInvoiceId)
+  const editingInvoice = billingRecords.find((invoice) => invoice.id === editingInvoiceId)
 
   const openEditInvoice = (invoice: typeof billing[number]) => {
     setEditingInvoiceId(invoice.id)
@@ -169,7 +170,7 @@ export default function BillingPage() {
     }
   }
 
-  const paymentMethodTotals = billing.reduce<Record<string, number>>((totals, invoice) => {
+  const paymentMethodTotals = billingRecords.reduce<Record<string, number>>((totals, invoice) => {
     if (invoice.status?.toLowerCase() !== "paid") return totals
     const method = normalizePaymentMethod(invoice.payment_method)
     if (method === "unpaid") return totals
@@ -231,7 +232,7 @@ export default function BillingPage() {
   ]
 
   const normalizedInvoiceSearch = invoiceSearch.trim().toLowerCase().replace(/^#/, "")
-  const searchedBilling = billing.filter((invoice) =>
+  const searchedBilling = billingRecords.filter((invoice) =>
     invoice.id.toLowerCase().replace(/^#/, "").includes(normalizedInvoiceSearch)
   )
   const filteredBilling = searchedBilling.filter((invoice) => {

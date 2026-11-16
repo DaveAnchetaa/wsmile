@@ -1,4 +1,10 @@
-﻿"use client"
+"use client"
+
+import { useEffect, useRef, useState, type FormEvent } from "react"
+import { format } from "date-fns"
+import Image from "next/image"
+import { CalendarDays, ImagePlus, Search, UserRound, UserRoundPlus, Users } from "lucide-react"
+import { toast } from "sonner"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -6,19 +12,19 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useEffect, useRef, useState } from "react"
-import { getAdminBranch } from "@/app/lib/admin-branch"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Input } from "@/components/ui/input"
 import { Calendar } from "@/components/ui/calendar"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover"
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import {
   Dialog,
   DialogContent,
@@ -35,314 +41,129 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import {
-  ListFilter,
-  Search,
-  ChevronDown,
-  Pencil,
-  Plus,
-  UserPlus,
-  CalendarCheck,
-  CheckCircle2,
-} from "lucide-react"
-import { cn, formatStatus } from "@/lib/utils"
-import { UseAdminStore } from "../../state/use-admin-store"
-import { useInitials } from "@/hooks/use-initials"
-import { format, isToday } from "date-fns"
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select"
-import type { FormEvent } from "react"
-import { supabase } from "@/utils/supabase/client"
 import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows"
 
-const status = [
-  { label: "All", value: "all" },
-  { label: "Pending", value: "pending" },
-  { label: "Confirmed", value: "confirmed" },
-  { label: "In Progress", value: "in_progress" },
-  { label: "Completed", value: "completed" },
-  { label: "Cancelled", value: "cancelled" },
-  { label: "Rescheduled", value: "rescheduled" },
-  { label: "No Show", value: "no_show" },
-]
+type PatientRecord = {
+  id: string
+  name: string
+  email: string | null
+  phone: string | null
+  birthdate: string | null
+  sex: string | null
+  photo_url: string | null
+  created_at: string
+}
 
-const priorities = [
-  { label: "Urgent", value: "urgent" },
-  { label: "Critical", value: "critical" },
-  { label: "Moderate", value: "moderate" },
-  { label: "Routine", value: "routine" },
-]
-
-const priorityClasses: Record<string, string> = {
-  urgent: "bg-destructive/10 text-primary",
-  critical: "bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300",
-  moderate: "bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300",
-  routine: "bg-muted text-foreground",
+const sexLabels: Record<string, string> = {
+  female: "Female",
+  male: "Male",
 }
 
 export default function PatientsPage() {
-  const {
-    handleGetAllPatient,
-    handleGetPatientMetrics,
-    handleGetUsers,
-    handleAddPatientAppointment,
-    handleUpdateAppointment,
-    isFetching,
-    appointment,
-    count,
-    dataCount,
-    newPatients,
-    appointmentsToday,
-    retentionRate,
-    patients,
-    dentists,
-  } = UseAdminStore()
-  const getInitial = useInitials()
+  const [patients, setPatients] = useState<PatientRecord[]>([])
+  const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
-  const [filterStatus, setFilterStatus] = useState<string>("all")
-  const [patientQuery, setPatientQuery] = useState("")
-  const [isLoadingUsers, setIsLoadingUsers] = useState(false)
+  const [totalPages, setTotalPages] = useState(0)
+  const [dataCount, setDataCount] = useState(0)
+  const [isLoading, setIsLoading] = useState(true)
+  const [refreshKey, setRefreshKey] = useState(0)
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [editDialogOpen, setEditDialogOpen] = useState(false)
-  const [editingAppointment, setEditingAppointment] = useState<typeof appointment[number] | null>(null)
-  const [patientId, setPatientId] = useState("")
-  const [doctorId, setDoctorId] = useState("")
-  const [patientSearch, setPatientSearch] = useState("")
-  const [dentistSearch, setDentistSearch] = useState("")
-  const [patientInputFocused, setPatientInputFocused] = useState(false)
-  const [dentistInputFocused, setDentistInputFocused] = useState(false)
-  const [treatment, setTreatment] = useState("")
-  const [method, setMethod] = useState("")
-  const [priority, setPriority] = useState("routine")
-  const [nextVisitDate, setNextVisitDate] = useState<Date>()
-  const [nextVisitTime, setNextVisitTime] = useState("09:00")
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [phone, setPhone] = useState("")
+  const [birthdate, setBirthdate] = useState("")
+  const [sex, setSex] = useState("")
+  const [photo, setPhoto] = useState<File | null>(null)
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
+  const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
-  const [formError, setFormError] = useState("")
-  const [editDentistId, setEditDentistId] = useState("")
-  const [editTreatment, setEditTreatment] = useState("")
-  const [editDentistSearch, setEditDentistSearch] = useState("")
-  const [editDentistFocused, setEditDentistFocused] = useState(false)
-  const [editAppointmentDate, setEditAppointmentDate] = useState<Date>()
-  const [editAppointmentTime, setEditAppointmentTime] = useState("09:00")
-  const [editStatus, setEditStatus] = useState("pending")
-  const [editMethod, setEditMethod] = useState("in-person")
-  const [editPriority, setEditPriority] = useState("routine")
-  const [isEditing, setIsEditing] = useState(false)
-  const [editError, setEditError] = useState("")
-  const usersLoaded = useRef(patients.length > 0 || dentists.length > 0)
-  const usersRequest = useRef<Promise<void> | null>(null)
+  const [birthdatePickerOpen, setBirthdatePickerOpen] = useState(false)
+  const photoInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
-    const branch = getAdminBranch()
-
-    if (!branch) return
-
-    void handleGetAllPatient(page, branch)
-  }, [handleGetAllPatient, page])
-
-  useEffect(() => {
-    const branch = getAdminBranch()
-
-    if (!branch) return
-
-    void handleGetPatientMetrics(branch)
-  }, [handleGetPatientMetrics])
-
-  useEffect(() => {
-    const branch = getAdminBranch()
-
-    if (!branch) return
-
-    const channel = supabase
-      .channel("public:patients")
-      .on("postgres_changes", {
-        event: "*",
-        schema: "public",
-        table: "appointment"
-      },
-        async () => {
-          await Promise.all([
-            handleGetAllPatient(page, branch),
-            handleGetPatientMetrics(branch),
-          ])
-        })
-      .subscribe()
-
-    return () => {
-      void supabase.removeChannel(channel)
-    }
-  }, [handleGetAllPatient, handleGetPatientMetrics, page])
-
-  const resetForm = () => {
-    setPatientId("")
-    setDoctorId("")
-    setPatientSearch("")
-    setDentistSearch("")
-    setTreatment("")
-    setMethod("")
-    setPriority("routine")
-    setNextVisitDate(undefined)
-    setNextVisitTime("09:00")
-    setFormError("")
-  }
-
-  const ensureUsersLoaded = () => {
-    if (usersLoaded.current || patients.length > 0 || dentists.length > 0) {
-      return Promise.resolve()
-    }
-
-    if (!usersRequest.current) {
-      setIsLoadingUsers(true)
-      usersRequest.current = handleGetUsers()
-        .then(() => {
-          usersLoaded.current = true
-        })
-        .finally(() => {
-          usersRequest.current = null
-          setIsLoadingUsers(false)
-        })
-    }
-
-    return usersRequest.current
-  }
-
-  const openAddPatientDialog = () => {
-    resetForm()
-    setDialogOpen(true)
-    void ensureUsersLoaded().catch((error) => {
-      setFormError(error instanceof Error ? error.message : "Unable to load people.")
+    let active = true
+    const params = new URLSearchParams({
+      page: String(page),
+      limit: "10",
     })
-  }
+    if (search.trim()) params.set("search", search.trim())
 
-  const matchingPatients = patients.filter((patient) =>
-    patient.name.toLowerCase().includes(patientSearch.trim().toLowerCase())
-  )
-  const matchingDentists = dentists.filter((dentist) =>
-    dentist.name.toLowerCase().includes(dentistSearch.trim().toLowerCase())
-  )
-  const selectedPatient = patients.find((patient) => patient.id === patientId)
-  const selectedDentist = dentists.find((dentist) => dentist.id === doctorId)
-  const editDentistMatches = dentists.filter((dentist) =>
-    dentist.name.toLowerCase().includes(editDentistSearch.trim().toLowerCase())
-  )
-  const selectedEditDentist = dentists.find((dentist) => dentist.id === editDentistId)
-  const normalizedPatientQuery = patientQuery.trim().toLowerCase().replace(/^#/, "")
-  const appointmentList = Array.isArray(appointment) ? appointment : []
-  const filteredAppointments = appointmentList.filter((item) => {
-    const matchesSearch =
-      !normalizedPatientQuery ||
-      item.patient.name.toLowerCase().includes(normalizedPatientQuery) ||
-      item.id.toLowerCase().replace(/^#/, "").includes(normalizedPatientQuery)
-    const matchesStatus = filterStatus === "all" || item.status === filterStatus
+    const loadPatients = async () => {
+      try {
+        const response = await fetch(`/api/admin/patient?${params.toString()}`)
+        const result = await response.json()
+        if (!response.ok || !Array.isArray(result.data) || !result.pagination) {
+          throw new Error(result.error || "Unable to load patients.")
+        }
+        if (!active) return
+        setPatients(result.data)
+        setTotalPages(result.pagination.totalPages)
+        setDataCount(result.pagination.total)
+      } catch (error) {
+        if (!active) return
+        console.error("Unable to load patients", error)
+        setPatients([])
+        setTotalPages(0)
+        setDataCount(0)
+        toast.error(error instanceof Error ? error.message : "Unable to load patients.")
+      } finally {
+        if (active) setIsLoading(false)
+      }
+    }
 
-    return matchesSearch && matchesStatus
-  })
-  const firstResult = dataCount === 0 ? 0 : (page - 1) * 10 + 1
-  const lastResult = Math.min(page * 10, dataCount)
+    void loadPatients()
+    return () => {
+      active = false
+    }
+  }, [page, refreshKey, search])
 
-  const handleAddPatient = async (event: FormEvent<HTMLFormElement>) => {
+  const handleCreatePatient = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const branch = getAdminBranch()
-
+    if (!name.trim() || !email.trim() || !phone || !birthdate || !sex || !photo) {
+      toast.error("Complete all required patient fields.")
+      return
+    }
     setIsSaving(true)
-    setFormError("")
 
     try {
-      await handleAddPatientAppointment({
-        page,
-        patient_id: patientId,
-        doctor: doctorId,
-        branch,
-        treatment,
-        method,
-        priority,
-        appointment_date: (() => {
-          const visit = new Date(nextVisitDate as Date)
-          const [hours, minutes] = nextVisitTime.split(":").map(Number)
-          visit.setHours(hours, minutes, 0, 0)
-          return visit.toISOString()
-        })(),
-      })
+      const formData = new FormData()
+      formData.set("name", name)
+      formData.set("email", email)
+      formData.set("phone", phone)
+      formData.set("birthdate", birthdate)
+      formData.set("sex", sex)
+      if (photo) formData.set("photo", photo)
 
+      const response = await fetch("/api/admin/patient", {
+        method: "POST",
+        body: formData,
+      })
+      const result = await response.json()
+      if (!response.ok || !result.data) {
+        throw new Error(result.error || "Unable to create patient.")
+      }
+
+      toast.success("Patient record created.")
+      setName("")
+      setEmail("")
+      setPhone("")
+      setBirthdate("")
+      setSex("")
+      setPhoto(null)
+      setPhotoPreview(null)
+      if (photoInputRef.current) photoInputRef.current.value = ""
       setDialogOpen(false)
-      resetForm()
+      setPage(1)
+      setSearch("")
+      setIsLoading(true)
+      setRefreshKey((current) => current + 1)
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Unable to add patient.")
+      console.error("Unable to create patient", error)
+      toast.error(error instanceof Error ? error.message : "Unable to create patient.")
     } finally {
       setIsSaving(false)
     }
   }
-
-  const openEditAppointment = (item: typeof appointment[number]) => {
-    const appointmentDate = new Date(item.appointment_date)
-    setEditingAppointment(item)
-    setEditDentistId(item.doctor?.id ?? "")
-    setEditTreatment(item.treatment)
-    setEditDentistSearch("")
-    setEditAppointmentDate(appointmentDate)
-    setEditAppointmentTime(format(appointmentDate, "HH:mm"))
-    setEditStatus(item.status)
-    setEditMethod(item.method || "in-person")
-    setEditPriority(item.priority || "routine")
-    setEditError("")
-    setEditDialogOpen(true)
-    void ensureUsersLoaded().catch((error) => {
-      setEditError(error instanceof Error ? error.message : "Unable to load dentists.")
-    })
-  }
-
-  const handleEditAppointment = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const branch = getAdminBranch()
-
-    if (!editingAppointment || !editAppointmentDate) {
-      setEditError("Appointment date and branch are required.")
-      return
-    }
-
-    setIsEditing(true)
-    setEditError("")
-
-    try {
-      const appointmentDate = new Date(editAppointmentDate)
-      const [hours, minutes] = editAppointmentTime.split(":").map(Number)
-      appointmentDate.setHours(hours, minutes, 0, 0)
-
-      await handleUpdateAppointment({
-        id: editingAppointment.id,
-        doctor: editDentistId,
-        treatment: editTreatment,
-        branch,
-        appointment_date: appointmentDate.toISOString(),
-        status: editStatus,
-        method: editMethod,
-        priority: editPriority,
-        page,
-      })
-      setEditDialogOpen(false)
-    } catch (error) {
-      setEditError(error instanceof Error ? error.message : "Unable to update appointment.")
-    } finally {
-      setIsEditing(false)
-    }
-  }
-
-  const summaryStats = [
-    {
-      label: "NEW PATIENTS",
-      value: newPatients.toString(),
-      icon: UserPlus,
-    },
-    {
-      label: "APPOINTMENTS TODAY",
-      value: appointmentsToday.toString(),
-      icon: CalendarCheck,
-    },
-    {
-      label: "RETENTION RATE",
-      value: `${retentionRate.toFixed(1)}%`,
-      icon: CheckCircle2,
-    },
-  ]
 
   return (
     <SidebarProvider>
@@ -358,72 +179,52 @@ export default function PatientsPage() {
         </header>
 
         <div className="mx-auto w-full max-w-[1600px] space-y-6 p-3 pt-6 sm:p-6 sm:pt-8">
-          <div className="flex items-start justify-between gap-4 flex-wrap">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold">Patient Directory</h1>
-              <p className="text-muted-foreground mt-1">
-                Manage and oversee clinical patient records across all locations.
+              <h1 className="text-2xl font-bold text-foreground">Patient Directory</h1>
+              <p className="mt-1 text-muted-foreground">
+                Manage clinic patient records without creating login accounts.
               </p>
             </div>
-            <Button className="bg-primary text-primary-foreground hover:bg-primary/90" onClick={openAddPatientDialog}>
-              <Plus className="size-4" />
+            <Button
+              className="bg-primary text-primary-foreground hover:bg-primary/90"
+              onClick={() => setDialogOpen(true)}
+            >
+              <UserRoundPlus className="size-4" />
               Add Patient
             </Button>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {summaryStats.map((stat) => (
-              <Card
-                key={stat.label}
-                className="flex-row items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 shadow-sm"
-              >
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
-                    {stat.value}
-                  </p>
-                </div>
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted">
-                  <stat.icon className="size-5 text-muted-foreground" />
-                </div>
-              </Card>
-            ))}
-          </div>
+          <Card className="flex-row items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 shadow-sm">
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">TOTAL PATIENTS</p>
+              <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
+                {dataCount}
+              </p>
+            </div>
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-muted">
+              <Users className="size-5 text-muted-foreground" />
+            </div>
+          </Card>
 
           <Card className="flex flex-row flex-wrap items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 shadow-sm">
             <div className="relative w-full max-w-72">
               <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 autoComplete="off"
-                value={patientQuery}
-                onChange={(event) => setPatientQuery(event.target.value)}
-                placeholder="Search patient name or appointment ID..."
-                aria-label="Search patient name or appointment ID"
+                value={search}
+                onChange={(event) => {
+                  setSearch(event.target.value)
+                  setPage(1)
+                  setIsLoading(true)
+                }}
+                placeholder="Search patient name..."
+                aria-label="Search patient name"
                 className="pl-9"
               />
             </div>
-            <Select value={filterStatus} onValueChange={(value) => setFilterStatus(value)}>
-              <SelectTrigger className="w-full max-w-48 font-medium">
-                <div className="flex flex-row items-center gap-2">
-                  <ListFilter className="size-4 text-muted-foreground" />
-                  <SelectValue placeholder={`Status: ${filterStatus}`} />
-                </div>
-              </SelectTrigger>
-              <SelectContent position="popper">
-                <SelectGroup>
-                  <SelectLabel>Status</SelectLabel>
-                  {status.map((p) => (
-                    <SelectItem key={p.label} value={p.value}>
-                      {p.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
             <span className="ml-auto text-sm text-muted-foreground">
-              Showing {firstResult}–{lastResult} of {dataCount} records
+              {dataCount} {dataCount === 1 ? "patient" : "patients"}
             </span>
           </Card>
 
@@ -431,439 +232,284 @@ export default function PatientsPage() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
-                  <TableHead>Patient Name</TableHead>
-                  <TableHead>Appointment ID</TableHead>
-                  <TableHead>Dentist</TableHead>
-                  <TableHead>Treatment</TableHead>
-                  <TableHead>Method</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>Appointment Date</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>Patient</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Phone</TableHead>
+                  <TableHead>Birthdate</TableHead>
+                  <TableHead>Sex</TableHead>
+                  <TableHead>Added</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {isFetching ? (
-                  <TableSkeletonRows columns={9} rows={7} />
-                ) : filteredAppointments.length === 0 ? (
+                {isLoading ? (
+                  <TableSkeletonRows columns={6} rows={7} />
+                ) : patients.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="py-10 text-center text-muted-foreground">
-                      No patients match your search.
+                    <TableCell colSpan={6} className="h-28 text-center text-muted-foreground">
+                      {search.trim() ? "No patients match your search." : "No patient records yet."}
                     </TableCell>
                   </TableRow>
                 ) : (
-                  filteredAppointments.map((p) => (
-                    <TableRow key={p.id}>
+                  patients.map((patient) => (
+                    <TableRow key={patient.id}>
                       <TableCell>
                         <div className="flex items-center gap-3">
-                          <Avatar>
-                            {p.patient.image
-                              ? <AvatarImage src={p.patient.image} alt={p.patient.name} />
-                              : <AvatarFallback className="bg-muted">{getInitial(p.patient.name)}</AvatarFallback>}
-                          </Avatar>
-                          <div>
-                            <p className="font-medium text-foreground capitalize">{p.patient.name}</p>
-                            <p className="text-xs text-muted-foreground">{p.patient.email}</p>
+                          <div className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+                            {patient.photo_url ? (
+                              <Image
+                                src={patient.photo_url}
+                                alt=""
+                                fill
+                                unoptimized
+                                className="object-cover"
+                              />
+                            ) : (
+                              <UserRound className="size-4 text-muted-foreground" />
+                            )}
                           </div>
+                          <span className="font-medium text-foreground">{patient.name}</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-muted-foreground uppercase">#{p.id}</TableCell>
-                      <TableCell className="text-muted-foreground capitalize">{p.doctor?.name ?? "Unassigned — assign dentist"}</TableCell>
-                      <TableCell className="text-muted-foreground capitalize">{p.treatment}</TableCell>
-                      <TableCell className="text-muted-foreground capitalize">{p.method}</TableCell>
-                      <TableCell>
-                        <Badge className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize ${priorityClasses[p.priority] ?? "bg-muted text-foreground"}`}>
-                          {p.priority || "routine"}
-                        </Badge>
+                      <TableCell className="text-muted-foreground">
+                        {patient.email || "Not provided"}
                       </TableCell>
-                      <TableCell
-                        className={cn(
-                          isToday(p.appointment_date) ? "text-primary font-medium" : "text-muted-foreground"
-                        )}
-                      >
-                        {format(new Date(p.appointment_date), "MMMM dd, yyyy hh:mm a")}
+                      <TableCell className="text-muted-foreground">
+                        {patient.phone || "Not provided"}
                       </TableCell>
-                      <TableCell>
-                        <Badge
-                          className={`text-xs font-semibold px-3 py-1.5 rounded-full capitalize ${p.status === "pending"
-                            ? "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-300"
-                            : p.status === "confirmed"
-                              ? "bg-blue-100 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300"
-                              : p.status === "in_progress"
-                                ? "bg-purple-100 dark:bg-purple-950/40 text-purple-600 dark:text-purple-300"
-                                : p.status === "completed"
-                                  ? "bg-green-100 dark:bg-green-950/40 text-green-600 dark:text-green-300"
-                                  : p.status === "cancelled"
-                                    ? "bg-destructive/10 text-primary"
-                                    : p.status === "rescheduled"
-                                      ? "bg-orange-100 dark:bg-orange-950/40 text-orange-600 dark:text-orange-300"
-                                      : p.status === "no_show"
-                                        ? "bg-muted text-foreground"
-                                        : "bg-muted text-muted-foreground"
-                            }`}
-                        >
-                          {formatStatus(p.status)}
-                        </Badge>
+                      <TableCell className="text-muted-foreground">
+                        {patient.birthdate
+                          ? format(new Date(`${patient.birthdate}T00:00:00`), "MMM d, yyyy")
+                          : "Not provided"}
                       </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-muted-foreground hover:text-muted-foreground"
-                          onClick={() => openEditAppointment(p)}
-                          aria-label={`Edit appointment ${p.id}`}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
+                      <TableCell className="text-muted-foreground">
+                        {patient.sex ? sexLabels[patient.sex] ?? patient.sex : "Not provided"}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {format(new Date(patient.created_at), "MMM d, yyyy")}
                       </TableCell>
                     </TableRow>
                   ))
                 )}
               </TableBody>
             </Table>
-
-            <div className="flex items-center gap-2 border-t border-border bg-muted/30 px-6 py-4">
-              <Button variant="outline" size="icon" className="size-8" onClick={() => setPage(() => page - 1)} disabled={page === 1}>
-                <ChevronDown className="size-4 rotate-90" />
-              </Button>
-              {Array.from({ length: count }).map((_, index) =>
+            <div className="flex items-center justify-between gap-3 border-t border-border bg-muted/30 px-4 py-3">
+              <span className="text-sm text-muted-foreground">
+                Page {page} of {Math.max(totalPages, 1)}
+              </span>
+              <div className="flex gap-2">
                 <Button
-                  key={index}
-                  size="icon"
-                  variant={page === index + 1 ? "default" : "outline"}
-                  onClick={() => setPage(index + 1)}
-                  className={cn(
-                    "size-9",
-                    page === index + 1 && "bg-primary hover:bg-primary/90"
-                  )}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setPage((current) => Math.max(1, current - 1))
+                    setIsLoading(true)
+                  }}
+                  disabled={page <= 1 || isLoading}
                 >
-                  {index + 1}
+                  Previous
                 </Button>
-              )}
-              <Button variant="outline" size="icon" className="size-8" onClick={() => setPage((prev) => prev + 1)} disabled={count === page}>
-                <ChevronDown className="size-4 -rotate-90" />
-              </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setPage((current) => Math.min(totalPages, current + 1))
+                    setIsLoading(true)
+                  }}
+                  disabled={page >= totalPages || isLoading}
+                >
+                  Next
+                </Button>
+              </div>
             </div>
           </Card>
         </div>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent>
-            <form onSubmit={handleAddPatient} autoComplete="off">
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+            <form onSubmit={handleCreatePatient} className="space-y-5">
               <DialogHeader>
-                <DialogTitle>Add Patient Appointment</DialogTitle>
+                <DialogTitle>Add Patient</DialogTitle>
                 <DialogDescription>
-                  Select people by name and schedule their appointment.
+                  Create a clinic record only. This will not create a schedule appointment.
                 </DialogDescription>
               </DialogHeader>
-              <div className="mt-5 grid gap-4">
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Patient
-                  <div className="relative">
-                    <Input
-                      value={patientSearch || selectedPatient?.name || ""}
-                      onChange={(event) => {
-                        setPatientSearch(event.target.value)
-                        setPatientId("")
-                      }}
-                      onFocus={() => setPatientInputFocused(true)}
-                      onBlur={() => setTimeout(() => setPatientInputFocused(false), 150)}
-                      placeholder="Search patient name..."
-                      aria-label="Search patient name"
-                      required={!patientId}
-                    />
-                    {patientInputFocused && patientSearch.trim().length > 0 && (
-                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-card p-1 shadow-md">
-                        {matchingPatients.map((patient) => (
-                          <Button
-                            key={patient.id}
-                            type="button"
-                            variant="ghost"
-                            className="w-full justify-start font-normal"
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => {
-                              setPatientId(patient.id)
-                              setPatientSearch("")
-                              setPatientInputFocused(false)
-                            }}
-                          >
-                            <Avatar className="size-7">
-                              {patient.image ? (
-                                <AvatarImage src={patient.image} alt={patient.name} />
-                              ) : (
-                                <AvatarFallback className="text-xs">{patient.name.charAt(0).toUpperCase()}</AvatarFallback>
-                              )}
-                            </Avatar>
-                            {patient.name}
-                          </Button>
-                        ))}
-                        {matchingPatients.length === 0 && (
-                          <p className="px-2 py-2 text-sm text-muted-foreground">
-                            {isLoadingUsers ? "Loading patients..." : "No patients found."}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Dentist
-                  <div className="relative">
-                    <Input
-                      value={dentistSearch || selectedDentist?.name || ""}
-                      onChange={(event) => {
-                        setDentistSearch(event.target.value)
-                        setDoctorId("")
-                      }}
-                      onFocus={() => setDentistInputFocused(true)}
-                      onBlur={() => setTimeout(() => setDentistInputFocused(false), 150)}
-                      placeholder="Search dentist name..."
-                      aria-label="Search dentist name"
-                      required={!doctorId}
-                    />
-                    {dentistInputFocused && dentistSearch.trim().length > 0 && (
-                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-card p-1 shadow-md">
-                        {matchingDentists.map((dentist) => (
-                          <Button
-                            key={dentist.id}
-                            type="button"
-                            variant="ghost"
-                            className="w-full justify-start font-normal"
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => {
-                              setDoctorId(dentist.id)
-                              setDentistSearch("")
-                              setDentistInputFocused(false)
-                            }}
-                          >
-                            <Avatar className="size-7">
-                              {dentist.image ? (
-                                <AvatarImage src={dentist.image} alt={dentist.name} />
-                              ) : (
-                                <AvatarFallback className="text-xs">{dentist.name.charAt(0).toUpperCase()}</AvatarFallback>
-                              )}
-                            </Avatar>
-                            {dentist.name}
-                          </Button>
-                        ))}
-                        {matchingDentists.length === 0 && (
-                          <p className="px-2 py-2 text-sm text-muted-foreground">
-                            {isLoadingUsers ? "Loading dentists..." : "No dentists found."}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </label>
-                <div className="grid grid-cols-2 gap-4">
-                  <label className="grid gap-1.5 text-sm font-medium">
-                    Treatment
-                    <Input value={treatment} onChange={(event) => setTreatment(event.target.value)} placeholder="Checkup" />
-                  </label>
-                  <label className="grid gap-1.5 text-sm font-medium">
-                    Method
-                    <Select value={method} onValueChange={setMethod}>
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select method" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="in-person">Walk-In</SelectItem>
-                        <SelectItem value="online">Online</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </label>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="patient-name">Full name</Label>
+                  <Input
+                    className="w-full"
+                    id="patient-name"
+                    autoComplete="name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    required
+                    maxLength={120}
+                  />
                 </div>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Priority
-                  <Select value={priority} onValueChange={setPriority}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select priority" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {priorities.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Appointment date
-                  <div className="flex gap-2">
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button type="button" variant="outline" className="w-full justify-start font-normal">
-                          {nextVisitDate
-                            ? `${format(nextVisitDate, "PPP")} at ${nextVisitTime}`
-                            : "Pick date and time"}
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-auto p-0" align="start">
-                        <Calendar
-                          mode="single"
-                          selected={nextVisitDate}
-                          onSelect={setNextVisitDate}
-                          disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
-                        />
-                        <div className="border-t p-3">
-                          <label className="grid gap-1.5 text-sm font-medium">
-                            Time
-                            <Input
-                              type="time"
-                              min="07:00"
-                              max="19:00"
-                              step={1800}
-                              value={nextVisitTime}
-                              onChange={(event) => setNextVisitTime(event.target.value)}
-                              required
-                            />
-                          </label>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                </label>
-                {formError && <p className="text-sm text-primary">{formError}</p>}
-              </div>
-              <DialogFooter className="mt-6">
-                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={isSaving || !patientId || !doctorId || !nextVisitDate} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                  {isSaving ? "Adding..." : "Add Patient"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
-
-        <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent>
-            <form onSubmit={handleEditAppointment} autoComplete="off">
-              <DialogHeader>
-                <DialogTitle>Edit Appointment</DialogTitle>
-                <DialogDescription>Update the dentist, appointment date, or status.</DialogDescription>
-              </DialogHeader>
-              <div className="mt-5 grid gap-4">
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Dentist
-                  <div className="relative">
-                    <Input
-                      value={editDentistSearch || selectedEditDentist?.name || ""}
-                      onChange={(event) => {
-                        setEditDentistSearch(event.target.value)
-                        setEditDentistId("")
-                      }}
-                      onFocus={() => setEditDentistFocused(true)}
-                      onBlur={() => setTimeout(() => setEditDentistFocused(false), 150)}
-                      placeholder="Search dentist name..."
-                      required={!editDentistId}
-                    />
-                    {editDentistFocused && editDentistSearch.trim().length > 0 && (
-                      <div className="absolute z-50 mt-1 max-h-48 w-full overflow-y-auto rounded-md border bg-card p-1 shadow-md">
-                        {editDentistMatches.map((dentist) => (
-                          <Button
-                            key={dentist.id}
-                            type="button"
-                            variant="ghost"
-                            className="w-full justify-start gap-2 font-normal"
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={() => {
-                              setEditDentistId(dentist.id)
-                              setEditDentistSearch("")
-                              setEditDentistFocused(false)
-                            }}
-                          >
-                            <Avatar className="size-7">
-                              {dentist.image ? <AvatarImage src={dentist.image} alt={dentist.name} /> : <AvatarFallback>{dentist.name.charAt(0)}</AvatarFallback>}
-                            </Avatar>
-                            {dentist.name}
-                          </Button>
-                        ))}
-                        {editDentistMatches.length === 0 && (
-                          <p className="px-2 py-2 text-sm text-muted-foreground">
-                            {isLoadingUsers ? "Loading dentists..." : "No dentists found."}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Treatment
-                 <Input type="text" placeholder="Checkup" onChange={(e) => setEditTreatment(e.target.value)} value={editTreatment} className="capitalize"/>
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Appointment date
-                  <Popover>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-email">Email</Label>
+                  <Input
+                    className="w-full"
+                    id="patient-email"
+                    type="email"
+                    autoComplete="email"
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                    required
+                    maxLength={254}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-phone">Phone number</Label>
+                  <Input
+                    className="w-full"
+                    id="patient-phone"
+                    type="number"
+                    min="0"
+                    step="1"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(event) => setPhone(event.target.value)}
+                    required
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-birthdate">Birthdate</Label>
+                  <Popover open={birthdatePickerOpen} onOpenChange={setBirthdatePickerOpen}>
                     <PopoverTrigger asChild>
-                      <Button type="button" variant="outline" className="w-full justify-start font-normal">
-                        {editAppointmentDate ? `${format(editAppointmentDate, "PPP")} at ${editAppointmentTime}` : "Pick date and time"}
+                      <Button
+                        id="patient-birthdate"
+                        type="button"
+                        variant="outline"
+                        aria-required="true"
+                        aria-label="Choose patient birthdate"
+                        className="w-full justify-start text-left font-normal"
+                      >
+                        <CalendarDays className="size-4" />
+                        {birthdate
+                          ? format(new Date(`${birthdate}T12:00:00`), "PPP")
+                          : <span className="text-muted-foreground">Choose a birthdate</span>}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="w-auto p-0" align="start">
+                    <PopoverContent align="start" className="w-auto p-0">
                       <Calendar
                         mode="single"
-                        selected={editAppointmentDate}
-                        onSelect={setEditAppointmentDate}
-                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                        selected={birthdate ? new Date(`${birthdate}T12:00:00`) : undefined}
+                        disabled={{ after: new Date() }}
+                        onSelect={(date) => {
+                          if (date) setBirthdate(format(date, "yyyy-MM-dd"))
+                          setBirthdatePickerOpen(false)
+                        }}
                       />
-                      <div className="border-t p-3">
-                        <label className="grid gap-1.5 text-sm font-medium">
-                          Time
-                          <Input type="time" min="07:00" max="19:00" step={1800} value={editAppointmentTime} onChange={(event) => setEditAppointmentTime(event.target.value)} required />
-                        </label>
-                      </div>
                     </PopoverContent>
                   </Popover>
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Status
-                  <Select value={editStatus} onValueChange={setEditStatus}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select status" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-sex">Sex</Label>
+                  <Select value={sex} required onValueChange={setSex}>
+                    <SelectTrigger id="patient-sex" className="w-full">
+                      <SelectValue placeholder="Select sex" />
                     </SelectTrigger>
                     <SelectContent>
-                      {status.filter((item) => item.value !== "all").map((item) => (
-                        <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                      ))}
+                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="male">Male</SelectItem>
                     </SelectContent>
                   </Select>
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Method
-                  <Select value={editMethod} onValueChange={setEditMethod}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select method" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="in-person">Walk-In</SelectItem>
-                      <SelectItem value="online">Online</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </label>
-                <label className="grid gap-1.5 text-sm font-medium">
-                  Priority
-                  <Select value={editPriority} onValueChange={setEditPriority}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select priority" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {priorities.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </label>
-                {editError && <p className="text-sm text-primary">{editError}</p>}
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-photo">Photo</Label>
+                  <Input
+                    ref={photoInputRef}
+                    className="w-full"
+                    id="patient-photo"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    required
+                    onChange={(event) => {
+                      const file = event.target.files?.[0] ?? null
+                      if (file && file.size > 5 * 1024 * 1024) {
+                        toast.error("Patient photo must be 5 MB or smaller.")
+                        event.target.value = ""
+                        setPhoto(null)
+                        setPhotoPreview(null)
+                        return
+                      }
+                      if (file && !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+                        toast.error("Choose a JPEG, PNG, or WebP photo.")
+                        event.target.value = ""
+                        setPhoto(null)
+                        setPhotoPreview(null)
+                        return
+                      }
+                      setPhoto(file)
+                      setPhotoPreview(null)
+                      if (file) {
+                        const reader = new FileReader()
+                        reader.onload = () => {
+                          if (photoInputRef.current?.files?.[0] === file && typeof reader.result === "string") {
+                            setPhotoPreview(reader.result)
+                          }
+                        }
+                        reader.readAsDataURL(file)
+                      }
+                    }}
+                  />
+                  {photoPreview && (
+                    <button
+                      type="button"
+                      onClick={() => setPhotoPreviewOpen(true)}
+                      aria-label="View patient photo full screen"
+                      className="flex w-full items-center gap-3 rounded-lg border border-border p-3 text-left transition-colors hover:bg-muted/50"
+                    >
+                      <Image
+                        src={photoPreview}
+                        alt="Selected patient photo preview"
+                        width={64}
+                        height={64}
+                        unoptimized
+                        className="size-16 rounded-md object-cover"
+                      />
+                      <span className="min-w-0 truncate text-sm text-muted-foreground">
+                        {photo?.name} · Click to view full screen
+                      </span>
+                    </button>
+                  )}
+                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                    <ImagePlus className="size-3.5" />
+                    Required · JPEG, PNG, or WebP; up to 5 MB{photo ? ` · ${photo.name}` : ""}
+                  </p>
+                </div>
               </div>
-              <DialogFooter className="mt-6">
-                <Button type="button" variant="outline" onClick={() => setEditDialogOpen(false)}>Cancel</Button>
-                <Button type="submit" disabled={isEditing || !editDentistId || !editAppointmentDate} className="bg-primary text-primary-foreground hover:bg-primary/90">
-                  {isEditing ? "Saving..." : "Save Changes"}
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={isSaving}>
+                  {isSaving ? "Saving..." : "Create Patient"}
                 </Button>
               </DialogFooter>
             </form>
           </DialogContent>
         </Dialog>
-      </SidebarInset >
-    </SidebarProvider >
+        <Dialog open={photoPreviewOpen} onOpenChange={setPhotoPreviewOpen}>
+          <DialogContent className="h-[90vh] w-[calc(100vw-2rem)] max-w-none border-0 bg-black p-2 sm:h-[95vh] sm:w-[95vw]">
+            <DialogTitle className="sr-only">Patient photo preview</DialogTitle>
+            {photoPreview && (
+              <div className="relative h-full w-full">
+                <Image
+                  src={photoPreview}
+                  alt="Full-size patient photo preview"
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
+      </SidebarInset>
+    </SidebarProvider>
   )
 }

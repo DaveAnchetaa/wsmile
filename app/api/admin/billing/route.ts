@@ -45,30 +45,44 @@ export async function GET(request: Request) {
         }
         const { data, error } = await supabaseAdmin
             .from("billing")
-            .select(`*,
-                patient:user!billing_patient_id_user_id_fk (*),
-                appointment:appointment!billing_appointment_id_appointment_id_fk!inner (*)`)
+            .select("*, patient_user:user!billing_patient_id_user_id_fk(id, name, email, image), clinic_patient:clinic_patient!billing_clinic_patient_id_clinic_patient_id_fk(id, name, email, birthdate), appointment:appointment!billing_appointment_id_appointment_id_fk!inner(*)")
             .eq("appointment.branch", branch)
             .neq("appointment.status", "pending")
             .order("created_at", { ascending: true })
 
         if (error) {
-            console.log(error)
-            return NextResponse.json({
-                success: false
-            }, { status: 400 })
+            console.error("GET /api/admin/billing query failed", {
+                branch,
+                code: error.code,
+                message: error.message,
+                details: error.details,
+                hint: error.hint,
+            })
+            return NextResponse.json(
+                { success: false, error: "Unable to load billing records." },
+                { status: 500 },
+            )
         }
+
+        const billingRecords = (data ?? []).map((record) => {
+            const userPatient = Array.isArray(record.patient_user) ? record.patient_user[0] : record.patient_user
+            const clinicPatient = Array.isArray(record.clinic_patient) ? record.clinic_patient[0] : record.clinic_patient
+            const patient = clinicPatient ?? userPatient
+            if (!patient) throw new Error(`Billing record ${record.id} is missing patient information.`)
+            return { ...record, patient: { ...patient, image: patient.image ?? null } }
+        })
 
         return NextResponse.json({
             success: true,
-            data
+            data: billingRecords
         }, { status: 200 })
     } catch (error) {
-        console.log(error)
+        console.error("GET /api/admin/billing failed", error)
 
-        return NextResponse.json({
-            success: false
-        }, { status: 400 })
+        return NextResponse.json(
+            { success: false, error: "Unable to load billing records." },
+            { status: 500 },
+        )
     }
 }
 
@@ -93,7 +107,7 @@ export async function PATCH(request: Request) {
 
         const { data: existing, error: existingError } = await supabaseAdmin
             .from("billing")
-            .select("status, paid_at")
+            .select("status, paid_at, clinic_patient_id")
             .eq("id", id)
             .maybeSingle()
 
@@ -111,9 +125,7 @@ export async function PATCH(request: Request) {
             .from("billing")
             .update(updates)
             .eq("id", id)
-            .select(`*,
-                patient:user!billing_patient_id_user_id_fk (*),
-                appointment:appointment!billing_appointment_id_appointment_id_fk (*)`)
+            .select("*, patient_user:user!billing_patient_id_user_id_fk(id, name, email, image), clinic_patient:clinic_patient!billing_clinic_patient_id_clinic_patient_id_fk(id, name, email, birthdate), appointment:appointment!billing_appointment_id_appointment_id_fk(*)")
             .single()
 
         if (error) throw error
@@ -125,7 +137,9 @@ export async function PATCH(request: Request) {
             receiptEmailSent = false
             try {
                 const apiKey = process.env.RESEND_API_KEY
-                const patient = Array.isArray(data.patient) ? data.patient[0] : data.patient
+                const userPatient = Array.isArray(data.patient_user) ? data.patient_user[0] : data.patient_user
+                const clinicPatient = Array.isArray(data.clinic_patient) ? data.clinic_patient[0] : data.clinic_patient
+                const patient = clinicPatient ?? userPatient
                 const appointment = Array.isArray(data.appointment) ? data.appointment[0] : data.appointment
                 if (!apiKey) throw new Error("RESEND_API_KEY is not configured")
                 if (!patient?.email) throw new Error("Patient email address not found")
