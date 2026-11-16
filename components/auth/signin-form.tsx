@@ -1,0 +1,162 @@
+"use client"
+
+import { cn } from "@/lib/utils"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Loader2Icon, Eye, EyeOff } from "lucide-react"
+import Image from "next/image"
+import React, { useState } from "react"
+import StackIcon from "tech-stack-icons"
+import { UseAuthStore } from "@/app/state/use-auth-store"
+
+export function SigninForm({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  const {
+    signInWithGoogle,
+    handleSignInValidation,
+    isAuthenticating,
+    isAuthenticatingGoogle,
+  } = UseAuthStore()
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+
+  const busy = isAuthenticating || isAuthenticatingGoogle
+
+  const handleSignInForm = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    handleSignInValidation(email, password)
+  }
+
+  return (
+    <div className={cn("grid min-h-screen lg:grid-cols-2", className)} {...props}>
+      <div className="relative hidden lg:block">
+        <div className="relative h-full w-full overflow-hidden">
+          <Image
+            src="/ws.jpg"
+            alt="White Smile dental clinic"
+            fill
+            priority
+            className="object-fill"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-red-950/80 via-black/20 to-transparent" />
+
+          <div className="absolute bottom-10 left-10 right-10">
+            <span className="text-2xl font-bold tracking-wide text-white">
+              White<span className="text-red-500">Smile</span>
+            </span>
+            <p className="text-white/80 text-sm mt-2 max-w-xs">
+              Modern clinical care, effortless practice management for every
+              patient who walks through your door.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex items-center justify-center px-6 py-12 sm:px-10">
+        <div className="w-full max-w-sm">
+          <h1 className="text-3xl font-semibold text-gray-900">
+            Let&apos;s sign you in
+          </h1>
+          <p className="text-sm text-gray-400 mt-2">Sign in to your account</p>
+
+          <form onSubmit={handleSignInForm} className="mt-8 flex flex-col gap-5">
+            <div>
+              <label
+                htmlFor="email"
+                className="block text-sm font-medium text-gray-900 mb-2"
+              >
+                Email
+              </label>
+              <Input
+                id="email"
+                type="email"
+                placeholder="Enter your email address"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="h-12 rounded-xl border-0 bg-gray-100 px-4 placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-red-300"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="password"
+                className="block text-sm font-medium text-gray-900 mb-2"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="Enter your password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="h-12 rounded-xl border-0 bg-gray-100 px-4 pr-11 placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-red-300"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
+                </button>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <a
+                href="/forgot-password"
+                className="text-sm font-medium text-red-600 hover:text-red-700"
+              >
+                Forgot Password?
+              </a>
+            </div>
+
+            <div className="flex items-center gap-3 mt-2">
+              <span className="text-sm text-gray-400 shrink-0">Or Sign With</span>
+              <div className="h-px flex-1 bg-gray-200" />
+            </div>
+
+            <Button
+              type="button"
+              variant="outline"
+              onClick={signInWithGoogle}
+              disabled={busy}
+              className="w-full h-12 rounded-xl border-gray-200 font-medium text-gray-700 shadow-none"
+            >
+              {isAuthenticatingGoogle ? (
+                <Loader2Icon className="animate-spin" />
+              ) : (
+                <span className="flex items-center gap-2">
+                  <StackIcon name="google" className="w-4 h-4" />
+                  Continue With Google
+                </span>
+              )}
+            </Button>
+
+            <p className="text-center text-sm text-gray-600 mt-1">
+              Don&apos;t have an account?{" "}
+              <a href="/signup" className="font-medium text-red-600 hover:text-red-700">
+                Sign up
+              </a>
+            </p>
+
+            <Button
+              type="submit"
+              disabled={busy}
+              className="w-full h-12 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium mt-1"
+            >
+              {isAuthenticating ? <Loader2Icon className="animate-spin" /> : "Sign In"}
+            </Button>
+          </form>
+        </div>
+      </div>
+    </div>
+  )
+}
