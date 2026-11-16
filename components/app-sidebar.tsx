@@ -94,11 +94,21 @@ const data = {
   ],
 }
 
+const subscribeToNothing = () => () => {}
+const getClientMountedSnapshot = () => true
+const getServerMountedSnapshot = () => false
+
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { handleSignOut } = UseAuthStore()
   const { resolvedTheme, setTheme, theme } = useTheme()
-  const isDark =
-    resolvedTheme === "dark" || (!resolvedTheme && theme !== "light")
+  const isMounted = React.useSyncExternalStore(
+    subscribeToNothing,
+    getClientMountedSnapshot,
+    getServerMountedSnapshot
+  )
+  const isDark = isMounted
+    ? resolvedTheme === "dark" || (!resolvedTheme && theme !== "light")
+    : true
   const ThemeIcon = isDark ? Moon : Sun
   const themeLabel = isDark ? "Dark" : "Light"
 
