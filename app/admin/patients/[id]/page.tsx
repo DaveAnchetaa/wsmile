@@ -48,6 +48,7 @@ type PatientProfile = {
   phone: string | null
   birthdate: string | null
   sex: string | null
+  branch: string
   photo_url: string | null
   created_at: string
 }
@@ -140,6 +141,10 @@ export default function StandalonePatientProfilePage() {
         }
         if (!active) return
         setPatient(profileResult.data)
+        const patientBranch = isAdminBranch(profileResult.data.branch)
+          ? profileResult.data.branch
+          : DEFAULT_ADMIN_BRANCH
+        setAppointmentBranch(patientBranch)
         const demoDate = new Date()
         demoDate.setDate(demoDate.getDate() + 1)
         demoDate.setHours(9, 0, 0, 0)
@@ -150,7 +155,7 @@ export default function StandalonePatientProfilePage() {
           method: "in-person",
           status: "confirmed",
           priority: "routine",
-          branch: DEFAULT_ADMIN_BRANCH,
+          branch: patientBranch,
           dentist: demoDentists[0],
         }])
         setAppointmentDentist(demoDentists[0].id)
@@ -268,6 +273,10 @@ export default function StandalonePatientProfilePage() {
                       <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="secondary" className="rounded-md">
                           Clinic patient
+                        </Badge>
+                        <Badge variant="outline" className="rounded-md">
+                          <MapPin className="size-3.5" />
+                          {branchLabel(patient.branch)}
                         </Badge>
                       </div>
                       <h1 className="mt-2 truncate text-2xl font-semibold text-foreground">

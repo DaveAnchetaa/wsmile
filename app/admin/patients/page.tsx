@@ -43,6 +43,12 @@ import {
   TableRow,
 } from "@/components/ui/table"
 import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows"
+import {
+  ADMIN_BRANCHES,
+  ADMIN_BRANCH_KEY,
+  getAdminBranch,
+  type AdminBranch,
+} from "@/app/lib/admin-branch"
 
 type PatientRecord = {
   id: string
@@ -51,8 +57,13 @@ type PatientRecord = {
   phone: string | null
   birthdate: string | null
   sex: string | null
+  branch: string
   photo_url: string | null
   created_at: string
+}
+
+function branchLabel(value: string) {
+  return ADMIN_BRANCHES.find((branch) => branch.value === value)?.label ?? value
 }
 
 const sexLabels: Record<string, string> = {
@@ -61,6 +72,7 @@ const sexLabels: Record<string, string> = {
 }
 
 export default function PatientsPage() {
+  const [branch, setBranch] = useState<AdminBranch>(() => getAdminBranch())
   const [patients, setPatients] = useState<PatientRecord[]>([])
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
@@ -82,10 +94,20 @@ export default function PatientsPage() {
   const photoInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    const handleBranchStorage = (event: StorageEvent) => {
+      if (event.key === ADMIN_BRANCH_KEY) setBranch(getAdminBranch())
+    }
+
+    window.addEventListener("storage", handleBranchStorage)
+    return () => window.removeEventListener("storage", handleBranchStorage)
+  }, [])
+
+  useEffect(() => {
     let active = true
     const params = new URLSearchParams({
       page: String(page),
       limit: "10",
+      branch,
     })
     if (search.trim()) params.set("search", search.trim())
 
@@ -116,7 +138,7 @@ export default function PatientsPage() {
     return () => {
       active = false
     }
-  }, [page, refreshKey, search])
+  }, [branch, page, refreshKey, search])
 
   const handleCreatePatient = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -133,6 +155,7 @@ export default function PatientsPage() {
       formData.set("phone", phone)
       formData.set("birthdate", birthdate)
       formData.set("sex", sex)
+      formData.set("branch", getAdminBranch())
       if (photo) formData.set("photo", photo)
 
       const response = await fetch("/api/admin/patient", {
@@ -184,7 +207,7 @@ export default function PatientsPage() {
             <div>
               <h1 className="text-2xl font-bold text-foreground">Patient Directory</h1>
               <p className="mt-1 text-muted-foreground">
-                Manage clinic patient records without creating login accounts.
+                Patients registered at {branchLabel(branch)}. No login accounts are created.
               </p>
             </div>
             <Button
@@ -198,7 +221,9 @@ export default function PatientsPage() {
 
           <Card className="flex-row items-center justify-between gap-4 rounded-xl border border-border bg-card p-5 shadow-sm">
             <div>
-              <p className="text-sm font-medium text-muted-foreground">TOTAL PATIENTS</p>
+              <p className="text-sm font-medium text-muted-foreground">
+                PATIENTS AT {branchLabel(branch).toUpperCase()}
+              </p>
               <p className="mt-1 text-3xl font-semibold tabular-nums text-foreground">
                 {dataCount}
               </p>
@@ -238,15 +263,16 @@ export default function PatientsPage() {
                   <TableHead>Phone</TableHead>
                   <TableHead>Birthdate</TableHead>
                   <TableHead>Sex</TableHead>
+                  <TableHead>Branch</TableHead>
                   <TableHead>Added</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableSkeletonRows columns={6} rows={7} />
+                  <TableSkeletonRows columns={7} rows={7} />
                 ) : patients.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-28 text-center text-muted-foreground">
+                    <TableCell colSpan={7} className="h-28 text-center text-muted-foreground">
                       {search.trim() ? "No patients match your search." : "No patient records yet."}
                     </TableCell>
                   </TableRow>
@@ -287,6 +313,9 @@ export default function PatientsPage() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {patient.sex ? sexLabels[patient.sex] ?? patient.sex : "Not provided"}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {branchLabel(patient.branch)}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {format(new Date(patient.created_at), "MMM d, yyyy")}

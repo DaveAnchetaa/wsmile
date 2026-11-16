@@ -15,7 +15,7 @@ export async function GET(
     const { id } = await params
     const { data, error } = await supabaseAdmin
       .from("clinic_patient")
-      .select("id, name, email, phone, birthdate, sex, photo_path, created_at")
+      .select("id, name, email, phone, birthdate, sex, photo_path, branch, created_at")
       .eq("id", id)
       .maybeSingle()
 
@@ -42,6 +42,7 @@ export async function GET(
         phone: data.phone,
         birthdate: data.birthdate,
         sex: data.sex,
+        branch: data.branch,
         created_at: data.created_at,
         photo_url: photoUrl,
       },

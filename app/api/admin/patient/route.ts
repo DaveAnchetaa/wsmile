@@ -5,6 +5,7 @@ import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 
 const allowedSexes = new Set(["female", "male"])
+const allowedBranches = new Set(["sm", "gateway"])
 const PATIENT_PHOTO_BUCKET = "patient-photos"
 const MAX_PATIENT_PHOTO_SIZE = 5 * 1024 * 1024
 const ALLOWED_PATIENT_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
@@ -23,6 +24,11 @@ export async function GET(request: NextRequest) {
 
     const requestedPage = Number(request.nextUrl.searchParams.get("page"))
     const requestedLimit = Number(request.nextUrl.searchParams.get("limit"))
+    const branch = request.nextUrl.searchParams.get("branch")
+    if (!branch || !allowedBranches.has(branch)) {
+      return NextResponse.json({ success: false, error: "Choose a valid clinic branch." }, { status: 400 })
+    }
+
     const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1
     const limit = Number.isSafeInteger(requestedLimit) && requestedLimit > 0
       ? Math.min(1000, requestedLimit)
@@ -33,7 +39,8 @@ export async function GET(request: NextRequest) {
 
     let query = supabaseAdmin
       .from("clinic_patient")
-      .select("id, name, email, phone, birthdate, sex, photo_path, created_at", { count: "exact" })
+      .select("id, name, email, phone, birthdate, sex, photo_path, branch, created_at", { count: "exact" })
+      .eq("branch", branch)
       .order("created_at", { ascending: false })
       .range(from, to)
 
@@ -80,6 +87,7 @@ export async function POST(request: Request) {
     const phone = formData.get("phone")?.toString().trim() || null
     const birthdate = formData.get("birthdate")?.toString().trim() || null
     const sex = formData.get("sex")?.toString().trim().toLowerCase() || null
+    const branch = formData.get("branch")?.toString().trim() || ""
     const photoEntry = formData.get("photo")
     if (photoEntry !== null && !(photoEntry instanceof File)) {
       return NextResponse.json({ success: false, error: "Choose a valid patient photo." }, { status: 400 })
@@ -109,6 +117,10 @@ export async function POST(request: Request) {
 
     if (!sex || !allowedSexes.has(sex)) {
       return NextResponse.json({ success: false, error: "Choose a valid sex value." }, { status: 400 })
+    }
+
+    if (!allowedBranches.has(branch)) {
+      return NextResponse.json({ success: false, error: "Choose a valid clinic branch." }, { status: 400 })
     }
 
     if (!birthdate) {
@@ -163,8 +175,9 @@ export async function POST(request: Request) {
         birthdate,
         sex,
         photo_path: photoPath,
+        branch,
       })
-      .select("id, name, email, phone, birthdate, sex, created_at")
+      .select("id, name, email, phone, birthdate, sex, branch, created_at")
       .single()
 
     if (error) {

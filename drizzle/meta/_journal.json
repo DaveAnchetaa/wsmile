@@ -50,6 +50,13 @@
       "when": 1794845211987,
       "tag": "0006_remove_unused_patient_and_chat_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794846044517,
+      "tag": "0007_clinic_patient_branch",
+      "breakpoints": true
     }
   ]
 }
