@@ -9,6 +9,8 @@ import React, { useState } from "react"
 import StackIcon from "tech-stack-icons"
 import { UseAuthStore } from "@/app/state/use-auth-store"
 
+const lightThemeClasses = "[--background:#ffffff] [--foreground:#171717] [--card:#ffffff] [--card-foreground:#171717] [--popover:#ffffff] [--popover-foreground:#171717] [--primary:#a83d48] [--primary-foreground:#ffffff] [--secondary:#f4f4f5] [--secondary-foreground:#27272a] [--muted:#f4f4f5] [--muted-foreground:#71717a] [--accent:#f4f4f5] [--accent-foreground:#27272a] [--border:#e4e4e7] [--input:#e4e4e7] [--ring:#a83d48]"
+
 export function SigninForm({
   className,
   ...props
@@ -31,7 +33,7 @@ export function SigninForm({
   }
 
   return (
-    <div className={cn("grid min-h-screen lg:grid-cols-2", className)} {...props}>
+    <div className={cn(`min-h-screen bg-white text-gray-900 ${lightThemeClasses} grid lg:grid-cols-2`, className)} {...props}>
       <div className="relative hidden lg:block">
         <div className="relative h-full w-full overflow-hidden">
           <Image

@@ -13,6 +13,8 @@ import { UseAuthStore } from "@/app/state/use-auth-store"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Calendar } from "../ui/calendar"
 
+const lightThemeClasses = "[--background:#ffffff] [--foreground:#171717] [--card:#ffffff] [--card-foreground:#171717] [--popover:#ffffff] [--popover-foreground:#171717] [--primary:#a83d48] [--primary-foreground:#ffffff] [--secondary:#f4f4f5] [--secondary-foreground:#27272a] [--muted:#f4f4f5] [--muted-foreground:#71717a] [--accent:#f4f4f5] [--accent-foreground:#27272a] [--border:#e4e4e7] [--input:#e4e4e7] [--ring:#a83d48]"
+
 export function SignupForm({
   className,
   ...props
@@ -40,7 +42,7 @@ export function SignupForm({
   }
 
   return (
-    <div className={cn("grid min-h-screen lg:grid-cols-2", className)} {...props}>
+    <div className={cn(`min-h-screen bg-white text-gray-900 ${lightThemeClasses} grid lg:grid-cols-2`, className)} {...props}>
       <div className="relative hidden lg:block">
         <div className="relative h-full w-full overflow-hidden">
           <Image
@@ -108,8 +110,9 @@ export function SignupForm({
                       <ChevronDownIcon className="size-4 text-gray-400" />
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className="w-auto p-0" align="start">
+                  <PopoverContent className={`w-auto bg-white p-0 text-gray-900 ${lightThemeClasses}`} align="start">
                     <Calendar
+                      className="!bg-white !text-gray-900"
                       mode="single"
                       selected={birthdate}
                       onSelect={(date) => setBirthdate(date)}
