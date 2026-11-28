@@ -88,9 +88,12 @@ export function SignupForm({
                   id="name"
                   type="text"
                   placeholder="John Doe"
+                  autoComplete="name"
+                  maxLength={100}
+                  required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="h-12 rounded-xl border-0 bg-gray-100 px-4 placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-red-300"
+                  className="h-12 rounded-xl border border-gray-200 bg-white px-4 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
                 />
               </div>
 
@@ -104,7 +107,8 @@ export function SignupForm({
                       type="button"
                       variant="outline"
                       data-empty={!birthdate}
-                      className="w-full h-12 justify-between rounded-xl border-0 bg-gray-100 px-4 font-normal text-left shadow-none hover:bg-gray-100 data-[empty=true]:text-gray-400"
+                      aria-label="Birthdate"
+                      className="w-full h-12 justify-between rounded-xl border border-gray-200 bg-white px-4 font-normal text-left text-gray-900 shadow-none hover:bg-gray-50 data-[empty=true]:text-gray-400"
                     >
                       {birthdate ? format(birthdate, "PPP") : <span>Select date</span>}
                       <ChevronDownIcon className="size-4 text-gray-400" />
@@ -135,9 +139,12 @@ export function SignupForm({
                 id="email"
                 type="email"
                 placeholder="Enter your email address"
+                autoComplete="email"
+                maxLength={320}
+                required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 rounded-xl border-0 bg-gray-100 px-4 placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-red-300"
+                className="h-12 rounded-xl border border-gray-200 bg-white px-4 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
               />
             </div>
 
@@ -153,15 +160,19 @@ export function SignupForm({
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Create a password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 rounded-xl border-0 bg-gray-100 px-4 pr-11 placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-red-300"
+                  className="h-12 rounded-xl border border-gray-200 bg-white px-4 pr-11 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
                 >
                   {showPassword ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
                 </button>
@@ -180,7 +191,7 @@ export function SignupForm({
 
             <Button
               type="submit"
-              disabled={busy || !privacyNoticeAccepted || !termsAccepted}
+              disabled={busy || !birthdate || !privacyNoticeAccepted || !termsAccepted}
               className="w-full h-12 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium mt-1"
             >
               {isAuthenticating ? <Loader2Icon className="animate-spin" /> : "Sign up"}
@@ -210,9 +221,9 @@ export function SignupForm({
 
             <p className="text-center text-sm text-gray-600 mt-1">
               Already have an account?{" "}
-              <a href="/" className="font-medium text-red-600 hover:text-red-700">
+              <Link href="/" className="font-medium text-red-600 hover:text-red-700">
                 Sign in
-              </a>
+              </Link>
             </p>
           </form>
 

@@ -8,6 +8,7 @@ import Image from "next/image"
 import React, { useState } from "react"
 import StackIcon from "tech-stack-icons"
 import { UseAuthStore } from "@/app/state/use-auth-store"
+import Link from "next/link"
 
 const lightThemeClasses = "[--background:#ffffff] [--foreground:#171717] [--card:#ffffff] [--card-foreground:#171717] [--popover:#ffffff] [--popover-foreground:#171717] [--primary:#a83d48] [--primary-foreground:#ffffff] [--secondary:#f4f4f5] [--secondary-foreground:#27272a] [--muted:#f4f4f5] [--muted-foreground:#71717a] [--accent:#f4f4f5] [--accent-foreground:#27272a] [--border:#e4e4e7] [--input:#e4e4e7] [--ring:#a83d48]"
 
@@ -76,10 +77,12 @@ export function SigninForm({
                 id="email"
                 type="email"
                 placeholder="Enter your email address"
+                autoComplete="email"
+                maxLength={320}
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 rounded-xl border-0 bg-gray-100 px-4 placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-red-300"
+                className="h-12 rounded-xl border border-gray-200 bg-white px-4 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
               />
             </div>
 
@@ -95,16 +98,19 @@ export function SigninForm({
                   id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
+                  autoComplete="current-password"
+                  minLength={8}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 rounded-xl border-0 bg-gray-100 px-4 pr-11 placeholder:text-gray-400 focus-visible:ring-1 focus-visible:ring-red-300"
+                  className="h-12 rounded-xl border border-gray-200 bg-white px-4 pr-11 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  tabIndex={-1}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  aria-pressed={showPassword}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
                 >
                   {showPassword ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
                 </button>
@@ -144,9 +150,9 @@ export function SigninForm({
 
             <p className="text-center text-sm text-gray-600 mt-1">
               Don&apos;t have an account?{" "}
-              <a href="/signup" className="font-medium text-red-600 hover:text-red-700">
+              <Link href="/signup" className="font-medium text-red-600 hover:text-red-700">
                 Sign up
-              </a>
+              </Link>
             </p>
 
             <Button

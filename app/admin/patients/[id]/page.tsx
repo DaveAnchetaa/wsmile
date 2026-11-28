@@ -499,7 +499,7 @@ export default function StandalonePatientProfilePage() {
                       {isBooking ? "Scheduling…" : "Schedule appointment"}
                     </Button>
                     <p className="text-center text-xs text-muted-foreground">
-                      Clinic hours: 7:00 AM–7:00 PM · pending dentist confirmation
+                      Clinic hours: 7:00 AM–7:00 PM
                     </p>
                   </form>
                 </Card>
