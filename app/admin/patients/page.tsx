@@ -387,6 +387,7 @@ export default function PatientsPage() {
                   <Input
                     className="w-full"
                     id="patient-name"
+                    placeholder="e.g. Alex Santos"
                     autoComplete="name"
                     value={name}
                     onChange={(event) => setName(event.target.value)}
@@ -400,6 +401,7 @@ export default function PatientsPage() {
                     className="w-full"
                     id="patient-email"
                     type="email"
+                    placeholder="name@example.com"
                     autoComplete="email"
                     value={email}
                     onChange={(event) => setEmail(event.target.value)}
@@ -412,7 +414,8 @@ export default function PatientsPage() {
                   <Input
                     className="w-full"
                     id="patient-phone"
-                    type="number"
+                    type="tel"
+                    placeholder="e.g. 09171234567"
                     min="0"
                     step="1"
                     autoComplete="tel"

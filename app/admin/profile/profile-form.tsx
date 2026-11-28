@@ -264,6 +264,7 @@ export function AdminProfileForm({
                   Full name
                   <Input
                     value={name}
+                    placeholder="Enter your full name"
                     onChange={(event) => {
                       setName(event.target.value)
                       setError("")

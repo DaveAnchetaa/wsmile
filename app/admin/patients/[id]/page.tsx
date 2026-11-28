@@ -401,7 +401,7 @@ export default function StandalonePatientProfilePage() {
                         ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone number", "tel"], ["birthdate", "Birthdate", "date"], ["occupation", "Occupation", "text"],
                       ] as const).map(([key, label, type]) => <div key={key} className="space-y-2">
                         <Label htmlFor={`edit-patient-${key}`}>{label}</Label>
-                        <Input id={`edit-patient-${key}`} type={type} value={editForm[key]} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required={key !== "occupation"} maxLength={key === "occupation" ? 120 : undefined} />
+                        <Input id={`edit-patient-${key}`} type={type} placeholder={key === "name" ? "e.g. Alex Santos" : key === "email" ? "name@example.com" : key === "phone" ? "e.g. 09171234567" : key === "occupation" ? "e.g. Teacher" : undefined} value={editForm[key]} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required={key !== "occupation"} maxLength={key === "occupation" ? 120 : undefined} />
                       </div>)}
                       <div className="space-y-2">
                         <Label htmlFor="edit-patient-civil-status">Civil status</Label>

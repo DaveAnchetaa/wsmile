@@ -58,11 +58,11 @@ export default function ResetPasswordPage() {
         <form onSubmit={submit} className="mt-7 space-y-5">
           <div>
             <label htmlFor="password" className="mb-2 block text-sm font-medium text-gray-800">New password</label>
-            <Input id="password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} className="h-12 rounded-xl bg-gray-50" />
+            <Input id="password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your new password" className="h-12 rounded-xl bg-gray-50" />
           </div>
           <div>
             <label htmlFor="confirm-password" className="mb-2 block text-sm font-medium text-gray-800">Confirm new password</label>
-            <Input id="confirm-password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} className="h-12 rounded-xl bg-gray-50" />
+            <Input id="confirm-password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Re-enter your new password" className="h-12 rounded-xl bg-gray-50" />
           </div>
           {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
           <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-red-600 text-white hover:bg-red-700">{loading ? <><Loader2 className="mr-2 size-4 animate-spin" />Updating…</> : "Reset password"}</Button>

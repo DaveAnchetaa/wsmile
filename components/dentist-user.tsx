@@ -144,7 +144,7 @@ export function NavUser() {
                         </div>
                         <div className="grid gap-2">
                             <label htmlFor="dialog-profile-name" className="text-sm font-medium">Full name</label>
-                            <Input id="dialog-profile-name" value={name} onChange={(event) => setName(event.target.value)} disabled={!isEditing || isUpdatingProfile} readOnly={!isEditing} />
+                            <Input id="dialog-profile-name" value={name} onChange={(event) => setName(event.target.value)} placeholder="Enter your full name" disabled={!isEditing || isUpdatingProfile} readOnly={!isEditing} />
                         </div>
                         <div className="grid gap-2">
                             <label htmlFor="dialog-profile-email" className="text-sm font-medium">Email</label>
