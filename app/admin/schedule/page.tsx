@@ -6,29 +6,19 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useEffect, useMemo, useState, type FormEvent } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Calendar } from "@/components/ui/calendar"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid, Plus } from "lucide-react"
+import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react"
 import { cn, formatStatus } from "@/lib/utils"
 import { toast } from "sonner"
 import {
@@ -122,17 +112,6 @@ type SelectedSlot = {
   appointments: Appt[]
 }
 
-type PatientOption = {
-  id: string
-  name: string
-  email: string | null
-}
-
-type DentistOption = {
-  id: string
-  name: string
-}
-
 type ScheduleAppointment = {
   id: string
   clinic_patient_id: string
@@ -149,20 +128,12 @@ const CURRENT_YEAR = new Date().getFullYear()
 
 export default function SchedulePage() {
   const [appointment, setAppointment] = useState<ScheduleAppointment[]>([])
-  const [patientOptions, setPatientOptions] = useState<PatientOption[]>([])
-  const [dentistOptions, setDentistOptions] = useState<DentistOption[]>([])
   const [branch, setBranch] = useState<AdminBranch>(() => getAdminBranch())
-  const [isSaving, setIsSaving] = useState(false)
   const [selectedDate, setSelectedDate] = useState<Date>(() => new Date())
   const [month, setMonth] = useState<Date>(() => new Date())
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null)
   const [showFullDay, setShowFullDay] = useState(false)
   const [view, setView] = useState<"calendar" | "grid">("calendar")
-  const [bookingDialogOpen, setBookingDialogOpen] = useState(false)
-  const [clinicPatientId, setClinicPatientId] = useState("")
-  const [doctorId, setDoctorId] = useState("")
-  const [treatment, setTreatment] = useState("")
-  const [appointmentDateTime, setAppointmentDateTime] = useState("")
 
   useEffect(() => {
     let active = true
@@ -176,8 +147,6 @@ export default function SchedulePage() {
         if (!response.ok || !Array.isArray(result.appointments)) throw new Error(result.error || "Unable to load schedule.")
         if (!active) return
         setAppointment(result.appointments)
-        setPatientOptions(result.patients ?? [])
-        setDentistOptions(result.dentists ?? [])
       })
       .catch((error) => {
         if (active) toast.error(error instanceof Error ? error.message : "Unable to load schedule.")
@@ -200,42 +169,6 @@ export default function SchedulePage() {
     [weekStart]
   )
   const weekEnd = weekDays[6]
-
-  const openBookingDialog = () => {
-    setBookingDialogOpen(true)
-    setClinicPatientId("")
-    setDoctorId("")
-    setTreatment("")
-    const appointmentDate = new Date(selectedDate)
-    appointmentDate.setHours(9, 0, 0, 0)
-    setAppointmentDateTime(format(appointmentDate, "yyyy-MM-dd'T'HH:mm"))
-  }
-
-  const handleCreateAppointment = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    const appointmentDate = new Date(appointmentDateTime)
-    if (!clinicPatientId || !doctorId || treatment.trim().length < 2 || Number.isNaN(appointmentDate.valueOf()) || appointmentDate <= new Date()) {
-      toast.error("Choose a patient, dentist, treatment, and appointment time.")
-      return
-    }
-    setIsSaving(true)
-    try {
-      const response = await fetch("/api/admin/schedule", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId: clinicPatientId, dentistId: doctorId, treatment: treatment.trim(), appointmentDate: appointmentDate.toISOString(), branch }),
-      })
-      const result = await response.json()
-      if (!response.ok || !result.appointment) throw new Error(result.error || "Unable to schedule appointment.")
-      setAppointment((current) => [...current, result.appointment].sort((a, b) => a.appointment_date.localeCompare(b.appointment_date)))
-      toast.success("Appointment scheduled.")
-      setBookingDialogOpen(false)
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to schedule appointment.")
-    } finally {
-      setIsSaving(false)
-    }
-  }
 
   const appointmentsForSlot = (date: Date, timeIndex: number): Appt[] => {
     const slotHour = 7 + Math.floor(timeIndex / 2)
@@ -378,10 +311,6 @@ export default function SchedulePage() {
               </span>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Button type="button" onClick={() => void openBookingDialog()}>
-                  <Plus className="size-4" />
-                  Schedule Appointment
-                </Button>
                 <div className="flex rounded-lg bg-muted p-1">
                 <Button type="button" size="sm" variant={view === "calendar" ? "secondary" : "ghost"} className={cn("h-8 gap-2", view === "calendar" && "bg-card shadow-sm")} onClick={() => setView("calendar")}><CalendarDays className="size-4" />Calendar</Button>
                 <Button type="button" size="sm" variant={view === "grid" ? "secondary" : "ghost"} className={cn("h-8 gap-2", view === "grid" && "bg-card shadow-sm")} onClick={() => setView("grid")}><LayoutGrid className="size-4" />Grid</Button>
@@ -484,90 +413,6 @@ export default function SchedulePage() {
             </div>}
           </Card>
         </div>
-
-        <Dialog open={bookingDialogOpen} onOpenChange={setBookingDialogOpen}>
-          <DialogContent className="max-h-[90vh] w-[calc(100%-2rem)] overflow-y-auto sm:max-w-lg">
-            <form onSubmit={handleCreateAppointment} className="space-y-5">
-              <DialogHeader>
-                <DialogTitle>Schedule Appointment</DialogTitle>
-                <DialogDescription>
-                  Book a visit for a standalone clinic patient record.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="schedule-patient">Patient</Label>
-                  <Select value={clinicPatientId} onValueChange={setClinicPatientId} required disabled={patientOptions.length === 0}>
-                    <SelectTrigger id="schedule-patient" className="w-full">
-                      <SelectValue placeholder="Select patient" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {patientOptions.map((patient) => (
-                        <SelectItem key={patient.id} value={patient.id}>
-                          {patient.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="schedule-dentist">Dentist</Label>
-                  <Select value={doctorId} onValueChange={setDoctorId} required disabled={dentistOptions.length === 0}>
-                    <SelectTrigger id="schedule-dentist" className="w-full">
-                      <SelectValue placeholder="Select dentist" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {dentistOptions.map((dentist) => (
-                        <SelectItem key={dentist.id} value={dentist.id}>
-                          {dentist.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="schedule-treatment">Treatment</Label>
-                  <Input
-                    id="schedule-treatment"
-                    className="w-full"
-                    value={treatment}
-                    onChange={(event) => setTreatment(event.target.value)}
-                    required
-                    maxLength={120}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="schedule-date">Date and time</Label>
-                  <Input
-                    id="schedule-date"
-                    className="w-full"
-                    type="datetime-local"
-                    value={appointmentDateTime}
-                    onChange={(event) => setAppointmentDateTime(event.target.value)}
-                    min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
-                    required
-                  />
-                </div>
-              </div>
-              {patientOptions.length === 0 || dentistOptions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  {patientOptions.length === 0 ? "No patients are registered at this branch." : "No dentist accounts are available."}
-                </p>
-              ) : null}
-              <DialogFooter>
-                <Button type="button" variant="outline" onClick={() => setBookingDialogOpen(false)}>
-                  Cancel
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSaving || patientOptions.length === 0 || dentistOptions.length === 0}
-                >
-                  {isSaving ? "Scheduling…" : "Schedule"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </DialogContent>
-        </Dialog>
 
         <Dialog open={selectedSlot !== null} onOpenChange={(open) => !open && setSelectedSlot(null)}>
           <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
