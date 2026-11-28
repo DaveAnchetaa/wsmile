@@ -1,10 +1,10 @@
 "use client"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
-import { format } from "date-fns"
+import { addMonths, format, isValid, parseISO } from "date-fns"
 import Image from "next/image"
 import Link from "next/link"
-import { CalendarDays, ImagePlus, Search, UserRound, UserRoundPlus, Users } from "lucide-react"
+import { CalendarDays, ChevronLeft, ChevronRight, ImagePlus, Search, UserRound, UserRoundPlus, Users } from "lucide-react"
 import { toast } from "sonner"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
@@ -63,6 +63,8 @@ type PatientRecord = {
   next_visit: string | null
 }
 
+type BirthdayPatient = { id: string; name: string; birthdate: string; phone: string | null; email: string | null }
+
 function branchLabel(value: string) {
   return ADMIN_BRANCHES.find((branch) => branch.value === value)?.label ?? value
 }
@@ -94,7 +96,31 @@ export default function PatientsPage() {
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
   const [birthdatePickerOpen, setBirthdatePickerOpen] = useState(false)
+  const [birthdayReportOpen, setBirthdayReportOpen] = useState(false)
+  const [birthdayMonth, setBirthdayMonth] = useState(() => new Date())
+  const [birthdayPatients, setBirthdayPatients] = useState<BirthdayPatient[]>([])
+  const [birthdayLoading, setBirthdayLoading] = useState(false)
   const photoInputRef = useRef<HTMLInputElement>(null)
+
+  const openBirthdayReport = async () => {
+    setBirthdayReportOpen(true)
+    setBirthdayLoading(true)
+    try {
+      const response = await fetch(`/api/admin/birthdays?branch=${encodeURIComponent(branch)}`, { cache: "no-store" })
+      const result = await response.json()
+      if (!response.ok || !Array.isArray(result.birthdays)) throw new Error(result.error || "Unable to load birthday report.")
+      setBirthdayPatients(result.birthdays)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to load birthday report.")
+    } finally {
+      setBirthdayLoading(false)
+    }
+  }
+
+  const thisMonthBirthdays = birthdayPatients.filter(patient => {
+    const parsed = parseISO(patient.birthdate)
+    return isValid(parsed) && parsed.getMonth() === birthdayMonth.getMonth()
+  })
 
   useEffect(() => {
     const handleBranchStorage = (event: StorageEvent) => {
@@ -211,11 +237,21 @@ export default function PatientsPage() {
 
         <div className="mx-auto w-full max-w-[1600px] space-y-6 p-3 pt-6 sm:p-6 sm:pt-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-bold text-foreground">Patient Directory</h1>
-              <p className="mt-1 text-muted-foreground">
-                Patients registered at {branchLabel(branch)}. No login accounts are created.
-              </p>
+            <div className="flex flex-wrap items-start gap-x-5 gap-y-3">
+              <div>
+                <h1 className="text-2xl font-bold text-foreground">Patient Directory</h1>
+                <p className="mt-1 text-muted-foreground">
+                  Patients registered at {branchLabel(branch)}. No login accounts are created.
+                </p>
+              </div>
+              <Button
+                variant="outline"
+                className="gap-2"
+                onClick={() => void openBirthdayReport()}
+              >
+                <CalendarDays className="size-4" />
+                Birthday Report
+              </Button>
             </div>
             <Button
               className="bg-primary text-primary-foreground hover:bg-primary/90"
@@ -371,6 +407,36 @@ export default function PatientsPage() {
             </div>
           </Card>
         </div>
+
+        <Dialog open={birthdayReportOpen} onOpenChange={setBirthdayReportOpen}>
+          <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Birthday report</DialogTitle>
+              <DialogDescription>Full list of patients with birthdays in {format(birthdayMonth, "MMMM")} at {branchLabel(branch)}.</DialogDescription>
+            </DialogHeader>
+            <div className="flex items-center justify-between gap-3">
+              <Button variant="outline" size="sm" onClick={() => setBirthdayMonth(current => addMonths(current, -1))} aria-label="Previous month"><ChevronLeft className="size-4" />Previous</Button>
+              <p className="font-semibold">{format(birthdayMonth, "MMMM yyyy")}</p>
+              <Button variant="outline" size="sm" onClick={() => setBirthdayMonth(current => addMonths(current, 1))} aria-label="Next month">Next<ChevronRight className="size-4" /></Button>
+            </div>
+            <p className="text-sm text-muted-foreground">{thisMonthBirthdays.length} {thisMonthBirthdays.length === 1 ? "birthday" : "birthdays"}</p>
+            <div className="overflow-hidden rounded-lg border">
+              <Table>
+                <TableHeader><TableRow><TableHead>Patient</TableHead><TableHead>Birthday</TableHead><TableHead>Phone</TableHead><TableHead>Email</TableHead></TableRow></TableHeader>
+                <TableBody>
+                  {birthdayLoading ? <TableRow><TableCell colSpan={4} className="py-12 text-center text-muted-foreground">Loading birthdays…</TableCell></TableRow>
+                    : thisMonthBirthdays.length === 0 ? <TableRow><TableCell colSpan={4} className="py-12 text-center text-muted-foreground">No birthdays found for {format(birthdayMonth, "MMMM")}.</TableCell></TableRow>
+                      : thisMonthBirthdays.map(patient => <TableRow key={patient.id}>
+                        <TableCell className="font-medium">{patient.name}</TableCell>
+                        <TableCell>{format(parseISO(patient.birthdate), "MMMM d")}</TableCell>
+                        <TableCell className="text-muted-foreground">{patient.phone || "—"}</TableCell>
+                        <TableCell className="text-muted-foreground">{patient.email || "—"}</TableCell>
+                      </TableRow>)}
+                </TableBody>
+              </Table>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">

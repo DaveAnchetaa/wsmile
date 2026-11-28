@@ -160,7 +160,7 @@ export default function Page() {
     {
       label: "Birthdays",
       value: dashboardStats.birthdays.toString().padStart(2, "0"),
-      badge: format(selectedDate, "MMM d"),
+      badge: "This month",
       badgeClass: "bg-muted text-muted-foreground hover:bg-muted",
     },
   ]

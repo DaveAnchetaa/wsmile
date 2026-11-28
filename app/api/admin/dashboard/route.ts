@@ -65,7 +65,8 @@ export async function GET(request: NextRequest) {
     const previousRevenue = branchRevenue(priorInvoices)
     const eligibleAppointments = appointments.filter((item) => !["cancelled", "no_show"].includes(item.status))
     const completedAppointments = eligibleAppointments.filter((item) => item.status === "completed").length
-    const birthdays = (patients ?? []).filter((patient) => patient.birthdate?.slice(5) === dateStart.slice(5, 10)).length
+    const selectedMonth = new Date(monthEnd).getUTCMonth() + 1
+    const birthdays = (patients ?? []).filter((patient) => Number(patient.birthdate?.slice(5, 7)) === selectedMonth).length
 
     return NextResponse.json({ success: true, appointments, appointmentDates: (monthAppointments ?? []).filter((item) => item.status !== "cancelled").map((item) => item.appointment_date), stats: {
       dailyRevenue,
