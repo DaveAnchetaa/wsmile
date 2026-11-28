@@ -20,7 +20,7 @@ export async function GET(
     const { id } = await params
     const { data, error } = await supabaseAdmin
       .from("clinic_patient")
-      .select("id, name, email, phone, birthdate, sex, photo_path, branch, created_at")
+      .select("id, name, email, phone, birthdate, sex, occupation, civil_status, photo_path, branch, created_at")
       .eq("id", id)
       .maybeSingle()
 
@@ -47,6 +47,8 @@ export async function GET(
         phone: data.phone,
         birthdate: data.birthdate,
         sex: data.sex,
+        occupation: data.occupation,
+        civil_status: data.civil_status,
         branch: data.branch,
         created_at: data.created_at,
         photo_url: photoUrl,
@@ -76,6 +78,8 @@ export async function PATCH(
     const phone = formData.get("phone")?.toString().trim() || null
     const birthdate = formData.get("birthdate")?.toString().trim() || null
     const sex = formData.get("sex")?.toString().trim().toLowerCase() || ""
+    const occupation = formData.get("occupation")?.toString().trim() || null
+    const civilStatus = formData.get("civil_status")?.toString().trim().toLowerCase() || null
     const branch = formData.get("branch")?.toString().trim() || ""
     const photoEntry = formData.get("photo")
     if (photoEntry !== null && !(photoEntry instanceof File)) {
@@ -94,6 +98,12 @@ export async function PATCH(
     }
     if (!allowedSexes.has(sex) || !allowedBranches.has(branch)) {
       return NextResponse.json({ success: false, error: "Choose a valid sex and clinic branch." }, { status: 400 })
+    }
+    if (occupation && occupation.length > 120) {
+      return NextResponse.json({ success: false, error: "Occupation must be 120 characters or fewer." }, { status: 400 })
+    }
+    if (civilStatus && !new Set(["single", "married", "widowed", "divorced", "separated"]).has(civilStatus)) {
+      return NextResponse.json({ success: false, error: "Choose a valid civil status." }, { status: 400 })
     }
     const parsedBirthdate = birthdate ? new Date(`${birthdate}T00:00:00.000Z`) : null
     if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate) || !parsedBirthdate
@@ -120,8 +130,8 @@ export async function PATCH(
     }
 
     const { data, error } = await supabaseAdmin.from("clinic_patient").update({
-      name, email, phone, birthdate, sex, branch, photo_path: photoPath,
-    }).eq("id", id).select("id, name, email, phone, birthdate, sex, photo_path, branch, created_at").single()
+      name, email, phone, birthdate, sex, occupation, civil_status: civilStatus, branch, photo_path: photoPath,
+    }).eq("id", id).select("id, name, email, phone, birthdate, sex, occupation, civil_status, photo_path, branch, created_at").single()
     if (error) {
       if (photo && photoPath) await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([photoPath])
       throw error
@@ -145,6 +155,8 @@ export async function PATCH(
       phone: data.phone,
       birthdate: data.birthdate,
       sex: data.sex,
+      occupation: data.occupation,
+      civil_status: data.civil_status,
       branch: data.branch,
       created_at: data.created_at,
       photo_url: photoUrl,

@@ -87,6 +87,8 @@ export default function PatientsPage() {
   const [phone, setPhone] = useState("")
   const [birthdate, setBirthdate] = useState("")
   const [sex, setSex] = useState("")
+  const [occupation, setOccupation] = useState("")
+  const [civilStatus, setCivilStatus] = useState("")
   const [photo, setPhoto] = useState<File | null>(null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [photoPreviewOpen, setPhotoPreviewOpen] = useState(false)
@@ -156,6 +158,8 @@ export default function PatientsPage() {
       formData.set("phone", phone)
       formData.set("birthdate", birthdate)
       formData.set("sex", sex)
+      formData.set("occupation", occupation)
+      formData.set("civil_status", civilStatus)
       formData.set("branch", getAdminBranch())
       if (photo) formData.set("photo", photo)
 
@@ -174,6 +178,8 @@ export default function PatientsPage() {
       setPhone("")
       setBirthdate("")
       setSex("")
+      setOccupation("")
+      setCivilStatus("")
       setPhoto(null)
       setPhotoPreview(null)
       if (photoInputRef.current) photoInputRef.current.value = ""
@@ -455,6 +461,23 @@ export default function PatientsPage() {
                     <SelectContent>
                       <SelectItem value="female">Female</SelectItem>
                       <SelectItem value="male">Male</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-occupation">Occupation</Label>
+                  <Input id="patient-occupation" className="w-full" value={occupation} onChange={(event) => setOccupation(event.target.value)} maxLength={120} placeholder="e.g. Teacher" />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="patient-civil-status">Civil status</Label>
+                  <Select value={civilStatus} onValueChange={setCivilStatus}>
+                    <SelectTrigger id="patient-civil-status" className="w-full"><SelectValue placeholder="Select civil status" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="single">Single</SelectItem>
+                      <SelectItem value="married">Married</SelectItem>
+                      <SelectItem value="widowed">Widowed</SelectItem>
+                      <SelectItem value="divorced">Divorced</SelectItem>
+                      <SelectItem value="separated">Separated</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>

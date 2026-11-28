@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
     let query = supabaseAdmin
       .from("clinic_patient")
-      .select("id, name, email, phone, birthdate, sex, photo_path, branch, created_at", { count: "exact" })
+      .select("id, name, email, phone, birthdate, sex, occupation, civil_status, photo_path, branch, created_at", { count: "exact" })
       .eq("branch", branch)
       .order("created_at", { ascending: false })
       .range(from, to)
@@ -112,6 +112,8 @@ export async function POST(request: Request) {
     const phone = formData.get("phone")?.toString().trim() || null
     const birthdate = formData.get("birthdate")?.toString().trim() || null
     const sex = formData.get("sex")?.toString().trim().toLowerCase() || null
+    const occupation = formData.get("occupation")?.toString().trim() || null
+    const civilStatus = formData.get("civil_status")?.toString().trim().toLowerCase() || null
     const branch = formData.get("branch")?.toString().trim() || ""
     const photoEntry = formData.get("photo")
     if (photoEntry !== null && !(photoEntry instanceof File)) {
@@ -142,6 +144,12 @@ export async function POST(request: Request) {
 
     if (!sex || !allowedSexes.has(sex)) {
       return NextResponse.json({ success: false, error: "Choose a valid sex value." }, { status: 400 })
+    }
+    if (occupation && occupation.length > 120) {
+      return NextResponse.json({ success: false, error: "Occupation must be 120 characters or fewer." }, { status: 400 })
+    }
+    if (civilStatus && !new Set(["single", "married", "widowed", "divorced", "separated"]).has(civilStatus)) {
+      return NextResponse.json({ success: false, error: "Choose a valid civil status." }, { status: 400 })
     }
 
     if (!allowedBranches.has(branch)) {
@@ -199,10 +207,12 @@ export async function POST(request: Request) {
         phone,
         birthdate,
         sex,
+        occupation,
+        civil_status: civilStatus,
         photo_path: photoPath,
         branch,
       })
-      .select("id, name, email, phone, birthdate, sex, branch, created_at")
+      .select("id, name, email, phone, birthdate, sex, occupation, civil_status, branch, created_at")
       .single()
 
     if (error) {

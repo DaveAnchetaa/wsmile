@@ -89,6 +89,8 @@ export const clinicPatient = pgTable(
     phone: text("phone"),
     birthdate: date("birthdate"),
     sex: text("sex"),
+    occupation: text("occupation"),
+    civilStatus: text("civil_status"),
     photoPath: text("photo_path"),
     branch: text("branch").notNull().default("sm"),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

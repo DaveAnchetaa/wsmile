@@ -52,6 +52,8 @@ type PatientProfile = {
   phone: string | null
   birthdate: string | null
   sex: string | null
+  occupation: string | null
+  civil_status: string | null
   branch: string
   photo_url: string | null
   created_at: string
@@ -134,7 +136,7 @@ export default function StandalonePatientProfilePage() {
   const [editOpen, setEditOpen] = useState(false)
   const [isSavingProfile, setIsSavingProfile] = useState(false)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
-  const [editForm, setEditForm] = useState({ name: "", email: "", phone: "", birthdate: "", sex: "female", branch: DEFAULT_ADMIN_BRANCH })
+  const [editForm, setEditForm] = useState({ name: "", email: "", phone: "", birthdate: "", sex: "female", occupation: "", civil_status: "", branch: DEFAULT_ADMIN_BRANCH })
 
   useEffect(() => {
     let active = true
@@ -152,6 +154,7 @@ export default function StandalonePatientProfilePage() {
         setEditForm({
           name: profileResult.data.name ?? "", email: profileResult.data.email ?? "", phone: profileResult.data.phone ?? "",
           birthdate: profileResult.data.birthdate ?? "", sex: profileResult.data.sex ?? "female",
+          occupation: profileResult.data.occupation ?? "", civil_status: profileResult.data.civil_status ?? "",
           branch: isAdminBranch(profileResult.data.branch) ? profileResult.data.branch : DEFAULT_ADMIN_BRANCH,
         })
         const scheduleResponse = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" })
@@ -240,7 +243,7 @@ export default function StandalonePatientProfilePage() {
       const result = await response.json()
       if (!response.ok || !result.data) throw new Error(result.error || "Unable to update patient profile.")
       setPatient(result.data)
-      setEditForm({ name: result.data.name, email: result.data.email ?? "", phone: result.data.phone ?? "", birthdate: result.data.birthdate ?? "", sex: result.data.sex ?? "female", branch: result.data.branch })
+      setEditForm({ name: result.data.name, email: result.data.email ?? "", phone: result.data.phone ?? "", birthdate: result.data.birthdate ?? "", sex: result.data.sex ?? "female", occupation: result.data.occupation ?? "", civil_status: result.data.civil_status ?? "", branch: result.data.branch })
       setPhotoFile(null)
       setEditOpen(false)
       toast.success("Patient profile updated.")
@@ -379,6 +382,8 @@ export default function StandalonePatientProfilePage() {
                         : "Birthdate not provided"}
                       {patient.sex ? ` · ${patient.sex === "female" ? "Female" : "Male"}` : ""}
                     </span>
+                    <span className="inline-flex items-center gap-2"><UserRound className="size-4" />{patient.occupation || "Occupation not provided"}</span>
+                    <span className="inline-flex items-center gap-2"><UserRound className="size-4" />{patient.civil_status ? patient.civil_status.charAt(0).toUpperCase() + patient.civil_status.slice(1) : "Civil status not provided"}</span>
                   </div>
                   </div>
                 </div>
@@ -393,11 +398,20 @@ export default function StandalonePatientProfilePage() {
                   <form className="space-y-4" onSubmit={savePatientProfile}>
                     <div className="grid gap-4 sm:grid-cols-2">
                       {([
-                        ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone number", "tel"], ["birthdate", "Birthdate", "date"],
+                        ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone number", "tel"], ["birthdate", "Birthdate", "date"], ["occupation", "Occupation", "text"],
                       ] as const).map(([key, label, type]) => <div key={key} className="space-y-2">
                         <Label htmlFor={`edit-patient-${key}`}>{label}</Label>
-                        <Input id={`edit-patient-${key}`} type={type} value={editForm[key]} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required />
+                        <Input id={`edit-patient-${key}`} type={type} value={editForm[key]} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required={key !== "occupation"} maxLength={key === "occupation" ? 120 : undefined} />
                       </div>)}
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-patient-civil-status">Civil status</Label>
+                        <Select value={editForm.civil_status} onValueChange={(civil_status) => setEditForm((current) => ({ ...current, civil_status }))}>
+                          <SelectTrigger id="edit-patient-civil-status" className="w-full"><SelectValue placeholder="Choose civil status" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="single">Single</SelectItem><SelectItem value="married">Married</SelectItem><SelectItem value="widowed">Widowed</SelectItem><SelectItem value="divorced">Divorced</SelectItem><SelectItem value="separated">Separated</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                       <div className="space-y-2">
                         <Label htmlFor="edit-patient-sex">Sex</Label>
                         <Select value={editForm.sex} onValueChange={(sex) => setEditForm((current) => ({ ...current, sex }))}>
