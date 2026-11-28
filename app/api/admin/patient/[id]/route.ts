@@ -1,8 +1,13 @@
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { NextResponse } from "next/server"
 import { requirePatientAdmin } from "../access"
+import { randomUUID } from "crypto"
 
 const PATIENT_PHOTO_BUCKET = "patient-photos"
+const allowedSexes = new Set(["female", "male"])
+const allowedBranches = new Set(["sm", "gateway"])
+const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"])
+const maxPhotoSize = 5 * 1024 * 1024
 
 export async function GET(
   _request: Request,
@@ -53,5 +58,99 @@ export async function GET(
       { success: false, error: "Unable to load patient profile." },
       { status: 500 },
     )
+  }
+}
+
+export async function PATCH(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  try {
+    const access = await requirePatientAdmin()
+    if ("denied" in access) return access.denied
+
+    const { id } = await params
+    const formData = await request.formData()
+    const name = formData.get("name")?.toString().trim() ?? ""
+    const email = formData.get("email")?.toString().trim().toLowerCase() || null
+    const phone = formData.get("phone")?.toString().trim() || null
+    const birthdate = formData.get("birthdate")?.toString().trim() || null
+    const sex = formData.get("sex")?.toString().trim().toLowerCase() || ""
+    const branch = formData.get("branch")?.toString().trim() || ""
+    const photoEntry = formData.get("photo")
+    if (photoEntry !== null && !(photoEntry instanceof File)) {
+      return NextResponse.json({ success: false, error: "Choose a valid patient photo." }, { status: 400 })
+    }
+    const photo = photoEntry instanceof File && photoEntry.size > 0 ? photoEntry : null
+
+    if (name.length < 2 || name.length > 120) {
+      return NextResponse.json({ success: false, error: "Name must be between 2 and 120 characters." }, { status: 400 })
+    }
+    if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json({ success: false, error: "Enter a valid email address." }, { status: 400 })
+    }
+    if (!phone || !/^\d{1,32}$/.test(phone)) {
+      return NextResponse.json({ success: false, error: "Phone number must contain 1 to 32 digits." }, { status: 400 })
+    }
+    if (!allowedSexes.has(sex) || !allowedBranches.has(branch)) {
+      return NextResponse.json({ success: false, error: "Choose a valid sex and clinic branch." }, { status: 400 })
+    }
+    const parsedBirthdate = birthdate ? new Date(`${birthdate}T00:00:00.000Z`) : null
+    if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate) || !parsedBirthdate
+      || Number.isNaN(parsedBirthdate.getTime()) || parsedBirthdate.toISOString().slice(0, 10) !== birthdate
+      || birthdate > new Date().toISOString().slice(0, 10)) {
+      return NextResponse.json({ success: false, error: "Enter a valid birthdate." }, { status: 400 })
+    }
+    if (photo && (!allowedPhotoTypes.has(photo.type) || photo.size > maxPhotoSize)) {
+      return NextResponse.json({ success: false, error: "Upload a JPEG, PNG, or WebP photo no larger than 5 MB." }, { status: 400 })
+    }
+
+    const { data: existing, error: lookupError } = await supabaseAdmin.from("clinic_patient")
+      .select("photo_path").eq("id", id).maybeSingle()
+    if (lookupError) throw lookupError
+    if (!existing) return NextResponse.json({ success: false, error: "Patient not found." }, { status: 404 })
+
+    let photoPath = existing.photo_path as string | null
+    if (photo) {
+      const extension = photo.type === "image/jpeg" ? "jpg" : photo.type === "image/png" ? "png" : "webp"
+      photoPath = `${id}/${randomUUID()}.${extension}`
+      const { error: uploadError } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET)
+        .upload(photoPath, await photo.arrayBuffer(), { contentType: photo.type, cacheControl: "3600", upsert: false })
+      if (uploadError) throw uploadError
+    }
+
+    const { data, error } = await supabaseAdmin.from("clinic_patient").update({
+      name, email, phone, birthdate, sex, branch, photo_path: photoPath,
+    }).eq("id", id).select("id, name, email, phone, birthdate, sex, photo_path, branch, created_at").single()
+    if (error) {
+      if (photo && photoPath) await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([photoPath])
+      throw error
+    }
+    if (photo && existing.photo_path) {
+      const { error: removeError } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([existing.photo_path])
+      if (removeError) console.error("Unable to remove replaced patient photo", removeError)
+    }
+
+    let photoUrl: string | null = null
+    if (data.photo_path) {
+      const { data: signed, error: signError } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET)
+        .createSignedUrl(data.photo_path, 60 * 60)
+      if (signError) throw signError
+      photoUrl = signed.signedUrl
+    }
+    return NextResponse.json({ success: true, data: {
+      id: data.id,
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      birthdate: data.birthdate,
+      sex: data.sex,
+      branch: data.branch,
+      created_at: data.created_at,
+      photo_url: photoUrl,
+    } })
+  } catch (error) {
+    console.error("Unable to update standalone patient profile", error)
+    return NextResponse.json({ success: false, error: "Unable to update patient profile." }, { status: 500 })
   }
 }

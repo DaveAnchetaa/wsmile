@@ -13,6 +13,7 @@ import {
   MapPin,
   Phone,
   UserRound,
+  Pencil,
 } from "lucide-react"
 import { toast } from "sonner"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -25,6 +26,7 @@ import { Card } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import {
   Select,
@@ -127,6 +129,10 @@ export default function StandalonePatientProfilePage() {
   const [appointmentBranch, setAppointmentBranch] = useState<AdminBranch>(DEFAULT_ADMIN_BRANCH)
   const [appointmentTreatment, setAppointmentTreatment] = useState(treatments[0])
   const [datePickerOpen, setDatePickerOpen] = useState(false)
+  const [editOpen, setEditOpen] = useState(false)
+  const [isSavingProfile, setIsSavingProfile] = useState(false)
+  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [editForm, setEditForm] = useState({ name: "", email: "", phone: "", birthdate: "", sex: "female", branch: DEFAULT_ADMIN_BRANCH })
 
   useEffect(() => {
     let active = true
@@ -141,6 +147,11 @@ export default function StandalonePatientProfilePage() {
         }
         if (!active) return
         setPatient(profileResult.data)
+        setEditForm({
+          name: profileResult.data.name ?? "", email: profileResult.data.email ?? "", phone: profileResult.data.phone ?? "",
+          birthdate: profileResult.data.birthdate ?? "", sex: profileResult.data.sex ?? "female",
+          branch: isAdminBranch(profileResult.data.branch) ? profileResult.data.branch : DEFAULT_ADMIN_BRANCH,
+        })
         const patientBranch = isAdminBranch(profileResult.data.branch)
           ? profileResult.data.branch
           : DEFAULT_ADMIN_BRANCH
@@ -216,6 +227,29 @@ export default function StandalonePatientProfilePage() {
     setAppointmentDate("")
   }
 
+  async function savePatientProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!patient || isSavingProfile) return
+    setIsSavingProfile(true)
+    const formData = new FormData()
+    Object.entries(editForm).forEach(([key, value]) => formData.set(key, value))
+    if (photoFile) formData.set("photo", photoFile)
+    try {
+      const response = await fetch(`/api/admin/patient/${encodeURIComponent(patient.id)}`, { method: "PATCH", body: formData })
+      const result = await response.json()
+      if (!response.ok || !result.data) throw new Error(result.error || "Unable to update patient profile.")
+      setPatient(result.data)
+      setEditForm({ name: result.data.name, email: result.data.email ?? "", phone: result.data.phone ?? "", birthdate: result.data.birthdate ?? "", sex: result.data.sex ?? "female", branch: result.data.branch })
+      setPhotoFile(null)
+      setEditOpen(false)
+      toast.success("Patient profile updated.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update patient profile.")
+    } finally {
+      setIsSavingProfile(false)
+    }
+  }
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -287,6 +321,8 @@ export default function StandalonePatientProfilePage() {
                       </p>
                     </div>
                   </div>
+                  <div className="flex flex-col gap-3 sm:items-end">
+                  <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="size-4" /> Edit profile</Button>
                   <div className="grid gap-2 text-sm text-muted-foreground sm:min-w-64">
                     <span className="inline-flex items-center gap-2">
                       <Mail className="size-4" /> {patient.email || "Email not provided"}
@@ -302,8 +338,49 @@ export default function StandalonePatientProfilePage() {
                       {patient.sex ? ` · ${patient.sex === "female" ? "Female" : "Male"}` : ""}
                     </span>
                   </div>
+                  </div>
                 </div>
               </Card>
+
+              <Dialog open={editOpen} onOpenChange={setEditOpen}>
+                <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+                  <DialogHeader>
+                    <DialogTitle>Edit patient profile</DialogTitle>
+                    <DialogDescription>Update this patient’s contact and profile information.</DialogDescription>
+                  </DialogHeader>
+                  <form className="space-y-4" onSubmit={savePatientProfile}>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      {([
+                        ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone number", "tel"], ["birthdate", "Birthdate", "date"],
+                      ] as const).map(([key, label, type]) => <div key={key} className="space-y-2">
+                        <Label htmlFor={`edit-patient-${key}`}>{label}</Label>
+                        <Input id={`edit-patient-${key}`} type={type} value={editForm[key]} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required />
+                      </div>)}
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-patient-sex">Sex</Label>
+                        <select id="edit-patient-sex" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={editForm.sex} onChange={(event) => setEditForm((current) => ({ ...current, sex: event.target.value }))}>
+                          <option value="female">Female</option><option value="male">Male</option>
+                        </select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-patient-branch">Clinic branch</Label>
+                        <select id="edit-patient-branch" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={editForm.branch} onChange={(event) => setEditForm((current) => ({ ...current, branch: event.target.value }))}>
+                          {ADMIN_BRANCHES.map((branch) => <option key={branch.value} value={branch.value}>{branch.label}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="edit-patient-photo">Profile photo</Label>
+                      <Input id="edit-patient-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)} />
+                      <p className="text-xs text-muted-foreground">JPEG, PNG, or WebP, up to 5 MB. Leave empty to keep the current photo.</p>
+                    </div>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={isSavingProfile}>Cancel</Button>
+                      <Button type="submit" disabled={isSavingProfile}>{isSavingProfile ? "Saving…" : "Save changes"}</Button>
+                    </DialogFooter>
+                  </form>
+                </DialogContent>
+              </Dialog>
 
               <div className="grid gap-4 sm:grid-cols-3">
                 <Card className="rounded-lg border-border p-5 shadow-sm">
