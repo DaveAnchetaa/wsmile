@@ -73,10 +73,6 @@ type PatientAppointment = {
 }
 
 const treatments = ["Checkup / Clean", "Consultation", "Orthodontics", "Surgery / Implant"]
-const demoDentists: DentistOption[] = [
-  { id: "demo-dentist-1", name: "Dr. Olivia Reyes", image: null },
-  { id: "demo-dentist-2", name: "Dr. Ethan Lim", image: null },
-]
 const appointmentTimes = Array.from({ length: 25 }, (_, index) => {
   const minutes = 7 * 60 + index * 30
   const hours = Math.floor(minutes / 60)
@@ -119,10 +115,10 @@ export default function StandalonePatientProfilePage() {
   const { id } = useParams<{ id: string }>()
   const [patient, setPatient] = useState<PatientProfile | null>(null)
   const [appointments, setAppointments] = useState<PatientAppointment[]>([])
-  const dentists = demoDentists
+  const [dentists, setDentists] = useState<DentistOption[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
-  const isBooking = false
+  const [isBooking, setIsBooking] = useState(false)
   const [appointmentDate, setAppointmentDate] = useState("")
   const [appointmentTime, setAppointmentTime] = useState("09:00")
   const [appointmentDentist, setAppointmentDentist] = useState("")
@@ -156,20 +152,14 @@ export default function StandalonePatientProfilePage() {
           ? profileResult.data.branch
           : DEFAULT_ADMIN_BRANCH
         setAppointmentBranch(patientBranch)
-        const demoDate = new Date()
-        demoDate.setDate(demoDate.getDate() + 1)
-        demoDate.setHours(9, 0, 0, 0)
-        setAppointments([{
-          id: `demo-${id}`,
-          appointment_date: demoDate.toISOString(),
-          treatment: treatments[0],
-          method: "in-person",
-          status: "confirmed",
-          priority: "routine",
-          branch: patientBranch,
-          dentist: demoDentists[0],
-        }])
-        setAppointmentDentist(demoDentists[0].id)
+        const scheduleResponse = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" })
+        const scheduleResult = await scheduleResponse.json()
+        if (!scheduleResponse.ok) throw new Error(scheduleResult.error || "Unable to load patient appointments.")
+        if (!active) return
+        const realDentists = (scheduleResult.dentists ?? []).map((dentist: { id: string; name: string }) => ({ ...dentist, image: null }))
+        setDentists(realDentists)
+        setAppointments(scheduleResult.appointments ?? [])
+        setAppointmentDentist(realDentists[0]?.id ?? "")
       } catch (error) {
         if (!active) return
         const message = error instanceof Error ? error.message : "Unable to load patient profile."
@@ -195,8 +185,9 @@ export default function StandalonePatientProfilePage() {
     ))
   }, [appointments])
 
-  const handleBookAppointment = (event: FormEvent<HTMLFormElement>) => {
+  const handleBookAppointment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (isBooking) return
     if (!appointmentDate || !appointmentDentist || !appointmentTreatment.trim()) {
       toast.error("Choose a date, dentist, and treatment.")
       return
@@ -208,23 +199,23 @@ export default function StandalonePatientProfilePage() {
       return
     }
 
-    const dentist = dentists.find((option) => option.id === appointmentDentist)
-    if (!dentist) {
-      toast.error("Choose a dentist.")
-      return
+    setIsBooking(true)
+    try {
+      const response = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appointmentDate: localDateTime.toISOString(), dentistId: appointmentDentist, treatment: appointmentTreatment, branch: appointmentBranch }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.appointment) throw new Error(result.error || "Unable to schedule appointment.")
+      setAppointments((current) => [result.appointment, ...current])
+      setAppointmentDate("")
+      toast.success("Appointment scheduled.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to schedule appointment.")
+    } finally {
+      setIsBooking(false)
     }
-    setAppointments((current) => [{
-      id: `demo-${Date.now()}`,
-      appointment_date: localDateTime.toISOString(),
-      treatment: appointmentTreatment,
-      method: "in-person",
-      status: "pending",
-      priority: "routine",
-      branch: appointmentBranch,
-      dentist: { id: dentist.id, name: dentist.name },
-    }, ...current])
-    toast.success("Demo appointment added. Changes are not saved.")
-    setAppointmentDate("")
   }
 
   async function savePatientProfile(event: FormEvent<HTMLFormElement>) {
@@ -415,7 +406,6 @@ export default function StandalonePatientProfilePage() {
                   <div className="flex items-start justify-between gap-4 border-b border-border px-5 py-5 sm:px-7">
                     <div>
                       <h2 className="text-lg font-semibold text-foreground">Patient schedule</h2>
-                      <p className="mt-1 text-xs text-muted-foreground">Demo appointments only. Changes are not saved.</p>
                       <p className="mt-1 text-sm text-muted-foreground">Visits and follow-up</p>
                     </div>
                     <Badge variant="secondary" className="rounded-md">
@@ -468,7 +458,7 @@ export default function StandalonePatientProfilePage() {
                 <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
                   <div className="border-b border-border px-5 py-5 sm:px-7">
                     <h2 className="text-lg font-semibold text-foreground">New appointment</h2>
-                    <p className="mt-1 text-xs text-muted-foreground">This form updates the demo schedule only.</p>
+                    <p className="mt-1 text-xs text-muted-foreground">New appointments are saved to the patient’s record.</p>
                     <p className="mt-3 text-sm text-muted-foreground">
                       Booking for <span className="font-medium text-foreground">{patient.name}</span>
                     </p>
@@ -522,14 +512,14 @@ export default function StandalonePatientProfilePage() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="appointment-treatment">Treatment</Label>
-                        <Select value={appointmentTreatment} onValueChange={setAppointmentTreatment} required>
-                          <SelectTrigger id="appointment-treatment" className="w-full"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {treatments.map((treatment) => (
-                              <SelectItem key={treatment} value={treatment}>{treatment}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Input
+                          id="appointment-treatment"
+                          value={appointmentTreatment}
+                          onChange={(event) => setAppointmentTreatment(event.target.value)}
+                          placeholder="Type treatment"
+                          maxLength={120}
+                          required
+                        />
                       </div>
                     </div>
 

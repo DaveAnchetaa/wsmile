@@ -100,6 +100,20 @@ export const clinicPatient = pgTable(
   (table) => [index("clinic_patient_name_idx").on(table.name)],
 );
 
+export const clinicAppointment = pgTable("clinic_appointment", {
+  id: text("id").primaryKey(),
+  clinicPatientId: text("clinic_patient_id").notNull().references(() => clinicPatient.id, { onDelete: "cascade" }),
+  dentistId: text("dentist_id").notNull().references(() => user.id, { onDelete: "restrict" }),
+  appointmentDate: timestamp("appointment_date", { withTimezone: true }).notNull(),
+  treatment: text("treatment").notNull(),
+  status: text("status").notNull().default("pending"),
+  priority: text("priority").notNull().default("routine"),
+  branch: text("branch").notNull(),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("clinic_appointment_patient_date_idx").on(table.clinicPatientId, table.appointmentDate), index("clinic_appointment_dentist_date_idx").on(table.dentistId, table.appointmentDate)]);
+
 export const passwordResetRequest = pgTable(
   "password_reset_request",
   {
