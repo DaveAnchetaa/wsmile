@@ -41,7 +41,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { ADMIN_BRANCHES, DEFAULT_ADMIN_BRANCH, type AdminBranch } from "@/app/lib/admin-branch"
+import { ADMIN_BRANCHES, ADMIN_BRANCH_KEY, DEFAULT_ADMIN_BRANCH, getAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
 import { formatStatus } from "@/lib/utils"
 
 type PatientProfile = {
@@ -127,7 +127,7 @@ export default function StandalonePatientProfilePage() {
   const [appointmentDate, setAppointmentDate] = useState("")
   const [appointmentTime, setAppointmentTime] = useState("09:00")
   const [appointmentDentist, setAppointmentDentist] = useState("")
-  const [appointmentBranch, setAppointmentBranch] = useState<AdminBranch>(DEFAULT_ADMIN_BRANCH)
+  const [appointmentBranch, setAppointmentBranch] = useState<AdminBranch>(() => getAdminBranch())
   const [appointmentTreatment, setAppointmentTreatment] = useState(treatments[0])
   const [datePickerOpen, setDatePickerOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
@@ -153,10 +153,6 @@ export default function StandalonePatientProfilePage() {
           birthdate: profileResult.data.birthdate ?? "", sex: profileResult.data.sex ?? "female",
           branch: isAdminBranch(profileResult.data.branch) ? profileResult.data.branch : DEFAULT_ADMIN_BRANCH,
         })
-        const patientBranch = isAdminBranch(profileResult.data.branch)
-          ? profileResult.data.branch
-          : DEFAULT_ADMIN_BRANCH
-        setAppointmentBranch(patientBranch)
         const scheduleResponse = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" })
         const scheduleResult = await scheduleResponse.json()
         if (!scheduleResponse.ok) throw new Error(scheduleResult.error || "Unable to load patient appointments.")
@@ -180,6 +176,14 @@ export default function StandalonePatientProfilePage() {
       active = false
     }
   }, [id])
+
+  useEffect(() => {
+    const handleBranchStorage = (event: StorageEvent) => {
+      if (event.key === ADMIN_BRANCH_KEY) setAppointmentBranch(getAdminBranch())
+    }
+    window.addEventListener("storage", handleBranchStorage)
+    return () => window.removeEventListener("storage", handleBranchStorage)
+  }, [])
 
   const upcomingAppointments = useMemo(() => {
     const now = new Date()
@@ -575,23 +579,7 @@ export default function StandalonePatientProfilePage() {
                       ) : null}
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      <div className="space-y-2">
-                        <Label>Branch</Label>
-                        <Select
-                          value={appointmentBranch}
-                          onValueChange={(value) => {
-                            if (isAdminBranch(value)) setAppointmentBranch(value)
-                          }}
-                        >
-                          <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {ADMIN_BRANCHES.map((branch) => (
-                              <SelectItem key={branch.value} value={branch.value}>{branch.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                    <div className="grid gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="appointment-treatment">Treatment</Label>
                         <Input
