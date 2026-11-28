@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import { PatientDentalChart } from "@/components/admin/patients/patient-dental-chart"
+import { PatientMedicalRecords } from "@/components/admin/patients/patient-medical-records"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
@@ -457,6 +458,8 @@ export default function StandalonePatientProfilePage() {
               </div>
 
               <PatientDentalChart patientId={id} />
+
+              <PatientMedicalRecords patientId={id} />
 
               <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
                 <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">

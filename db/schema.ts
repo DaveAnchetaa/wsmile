@@ -114,6 +114,26 @@ export const clinicAppointment = pgTable("clinic_appointment", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("clinic_appointment_patient_date_idx").on(table.clinicPatientId, table.appointmentDate), index("clinic_appointment_dentist_date_idx").on(table.dentistId, table.appointmentDate)]);
 
+export const clinicPatientMedicalAlert = pgTable("clinic_patient_medical_alert", {
+  id: text("id").primaryKey(),
+  clinicPatientId: text("clinic_patient_id").notNull().references(() => clinicPatient.id, { onDelete: "cascade" }),
+  createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+  label: text("label").notNull().default("Medical alert"),
+  severity: text("severity").notNull().default("important"),
+  value: text("value").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("clinic_patient_medical_alert_patient_idx").on(table.clinicPatientId)]);
+
+export const clinicPatientXray = pgTable("clinic_patient_xray", {
+  id: text("id").primaryKey(),
+  clinicPatientId: text("clinic_patient_id").notNull().references(() => clinicPatient.id, { onDelete: "cascade" }),
+  uploadedBy: text("uploaded_by").references(() => user.id, { onDelete: "set null" }),
+  fileName: text("file_name").notNull(),
+  storagePath: text("storage_path").notNull().unique(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("clinic_patient_xray_patient_idx").on(table.clinicPatientId)]);
+
 export const clinicBilling = pgTable("clinic_billing", {
   id: text("id").primaryKey(),
   appointmentId: text("appointment_id").notNull().unique().references(() => clinicAppointment.id, { onDelete: "cascade" }),
