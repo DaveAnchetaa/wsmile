@@ -33,7 +33,6 @@ import {
   startOfWeek,
 } from "date-fns"
 import { getAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
-import { ScheduleNotificationBell } from "@/components/schedule-notifications"
 
 const treatmentTypes = [
   { label: "Checkup / Clean", color: "bg-blue-500" },
@@ -233,7 +232,6 @@ export default function SchedulePage() {
             <SidebarTrigger className="-ml-1" />
           </div>
           <div className="flex items-center justify-end gap-3 px-4">
-            <ScheduleNotificationBell />
             <NavUser />
           </div>
         </header>

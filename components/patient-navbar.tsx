@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation"
 import { NavigationMenu, NavigationMenuItem, NavigationMenuLink, NavigationMenuList } from "@/components/ui/navigation-menu"
 import { cn } from "@/lib/utils"
 import { NavUser } from "@/components/dentist-user"
-import { ScheduleNotificationBell } from "@/components/schedule-notifications"
 import { Menu } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
@@ -45,6 +44,6 @@ export function PatientNavbar() {
         <Link href={link.url} className={cn("rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors", pathname?.startsWith(link.url) ? "bg-red-100 text-red-700" : "text-gray-600 hover:bg-gray-100 hover:text-gray-900")}>{link.title}</Link>
       </NavigationMenuLink></NavigationMenuItem>)}
     </NavigationMenuList></NavigationMenu>
-    <div className="ml-auto flex items-center gap-3"><ScheduleNotificationBell /><NavUser /></div>
+    <div className="ml-auto flex items-center gap-3"><NavUser /></div>
   </div></div>
 }

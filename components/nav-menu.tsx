@@ -15,7 +15,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { UseAuthStore } from "@/app/state/use-auth-store"
 import { cn } from "@/lib/utils"
 import { NavUser } from "./dentist-user"
-import { ScheduleNotificationBell } from "@/components/schedule-notifications"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 
@@ -180,7 +179,6 @@ export function AppNavbar() {
                 </div>
 
                 <div className="ml-auto flex shrink-0 items-center gap-2 lg:gap-4">
-                    <ScheduleNotificationBell />
                     <div className="h-8 w-px bg-gray-200" />
 
                     <div className="flex items-center gap-3">

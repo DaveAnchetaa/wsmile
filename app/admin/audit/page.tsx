@@ -38,7 +38,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import type { MockAuditEntry } from "@/app/lib/admin-mock-data"
-import { toast } from "sonner"
 
 type AuditEntry = MockAuditEntry & { resource: string; record_id: string | null; branch: string | null; details: Record<string, unknown> }
 
@@ -72,7 +71,7 @@ export default function AuditLogsPage() {
         if (!response.ok || !Array.isArray(result.entries)) throw new Error(result.error || "Unable to load audit logs.")
         if (active) setAllAuditEntries(result.entries as AuditEntry[])
       })
-      .catch(error => { if (active) toast.error(error instanceof Error ? error.message : "Unable to load audit logs.") })
+      .catch(error => { if (active) console.error("Unable to load audit logs", error) })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }
   }, [])
