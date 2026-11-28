@@ -144,6 +144,32 @@ export const clinicBilling = pgTable("clinic_billing", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("clinic_billing_status_idx").on(table.status)]);
 
+export const inventory = pgTable("inventory", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  category: text("category").notNull(),
+  sku: text("sku").notNull(),
+  stock: integer("stock").notNull().default(0),
+  stockUnit: text("stock_unit").notNull().default("units"),
+  price: numeric("price", { precision: 12, scale: 2 }).notNull().default("0"),
+  status: text("status").notNull().default("in_stock"),
+  branch: text("branch").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [unique("inventory_sku_branch_unique").on(table.sku, table.branch), index("inventory_branch_idx").on(table.branch)]);
+
+export const inventoryOrder = pgTable("inventory_order", {
+  id: text("id").primaryKey(),
+  itemName: text("item_name").notNull(),
+  sku: text("sku"),
+  quantity: integer("quantity").notNull(),
+  status: text("status").notNull().default("ordered"),
+  branch: text("branch"),
+  combinedQuantity: integer("combined_quantity").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("inventory_order_branch_status_idx").on(table.branch, table.status)]);
+
 export const passwordResetRequest = pgTable(
   "password_reset_request",
   {

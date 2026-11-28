@@ -182,7 +182,7 @@ export default function Page() {
           </div>
         </header>
 
-        <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-4 px-5 pb-6 pt-8 sm:grid-cols-[1fr_auto_1fr] sm:px-8">
+        <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-center gap-4 px-5 pb-6 pt-8 md:grid-cols-[max-content_auto_1fr] md:gap-x-8 md:px-8">
           <div>
             <p className="text-sm font-medium text-muted-foreground">{format(new Date(), "EEEE, MMMM d, yyyy")}</p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Dashboard overview</h1>
@@ -196,12 +196,12 @@ export default function Page() {
               variant="outline"
               aria-label={`Current branch: ${ADMIN_BRANCHES.find((option) => option.value === branch)?.label}. Switch to ${ADMIN_BRANCHES.find((option) => option.value !== branch)?.label}.`}
               onClick={() => handleBranchChange(branch === "sm" ? "gateway" : "sm")}
-              className="mx-auto gap-2 bg-card sm:mx-0 sm:justify-self-center"
+              className="mx-auto gap-2 bg-card md:mx-0 md:justify-self-start"
             >
               <span>{ADMIN_BRANCHES.find((option) => option.value === branch)?.label}</span>
               <ArrowLeftRight className="size-4 text-muted-foreground" />
             </Button>
-          <div className="hidden sm:block" aria-hidden="true" />
+          <div className="hidden md:block" aria-hidden="true" />
         </div>
 
         <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 items-start gap-5 px-5 pb-8 xl:grid-cols-[minmax(0,1fr)_320px] sm:px-8">

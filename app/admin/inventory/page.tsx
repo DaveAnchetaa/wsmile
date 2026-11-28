@@ -1,7 +1,7 @@
 "use client"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
-import { useState, type FormEvent } from "react"
+import { useEffect, useState, type FormEvent } from "react"
 import {
   SidebarInset,
   SidebarProvider,
@@ -51,8 +51,7 @@ import {
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
 import { Label } from "@/components/ui/label"
-import { getAdminBranch } from "@/app/lib/admin-branch"
-import { mockInventoryItems, mockInventoryOrders } from "@/app/lib/admin-mock-data"
+import { ADMIN_BRANCH_KEY, getAdminBranch } from "@/app/lib/admin-branch"
 
 // ---------------------------------------------------------------------------
 // Static data — swap these for real queries once the endpoints are wired up
@@ -78,10 +77,10 @@ const getInventoryStatus = (stock: number): InventoryItem["status"] => {
 const capitalizeWords = (value: string) => value.replace(/\b\w/g, (letter) => letter.toUpperCase())
 
 export default function InventoryPage() {
-  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(() =>
-    mockInventoryItems.map((item) => ({ ...item })),
-  )
-  const pendingOrders = mockInventoryOrders.filter((order) => order.status === "ordered").length
+  const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([])
+  const [branch, setBranch] = useState(() => getAdminBranch())
+  const [pendingOrders, setPendingOrders] = useState(0)
+  const [isLoading, setIsLoading] = useState(true)
   const [categoryFilter, setCategoryFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState("all")
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -89,45 +88,79 @@ export default function InventoryPage() {
   const [isSaving, setIsSaving] = useState(false)
   const [newItem, setNewItem] = useState({ name: "", category: "", sku: "", stock: "", stock_unit: "units" })
 
+  useEffect(() => {
+    const load = async () => {
+      setIsLoading(true)
+      try {
+        const response = await fetch(`/api/admin/inventory?branch=${branch}`)
+        const result = await response.json()
+        if (!response.ok || !Array.isArray(result.data)) throw new Error(result.error || "Unable to load inventory.")
+        setInventoryItems(result.data)
+        setPendingOrders(result.pendingOrders ?? 0)
+      } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to load inventory.") }
+      finally { setIsLoading(false) }
+    }
+    void load()
+  }, [branch])
+
+  useEffect(() => {
+    const onBranchChange = (event: StorageEvent) => { if (event.key === ADMIN_BRANCH_KEY) setBranch(getAdminBranch()) }
+    window.addEventListener("storage", onBranchChange)
+    return () => window.removeEventListener("storage", onBranchChange)
+  }, [])
+
   const saveInventoryItem = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setIsSaving(true)
     try {
       const stock = Number(newItem.stock)
-      const item: InventoryItem = {
-        id: editingItem?.id ?? `demo-item-${Date.now()}`,
-        name: newItem.name.trim(),
-        category: newItem.category.trim(),
-        sku: newItem.sku.trim(),
-        stock,
-        stock_unit: newItem.stock_unit,
-        status: getInventoryStatus(stock),
-        branch: editingItem?.branch ?? getAdminBranch(),
-      }
-      setInventoryItems((current) =>
-        editingItem
-          ? current.map((existing) => existing.id === editingItem.id ? item : existing)
-          : [item, ...current],
-      )
+      const response = await fetch(editingItem ? `/api/admin/inventory/${editingItem.id}` : "/api/admin/inventory", {
+        method: editingItem ? "PATCH" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...newItem, stock, branch }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to save inventory item.")
+      setInventoryItems((current) => editingItem ? current.map((existing) => existing.id === editingItem.id ? result.data : existing) : [result.data, ...current])
       setNewItem({ name: "", category: "", sku: "", stock: "", stock_unit: "units" })
       setDialogOpen(false)
       setEditingItem(null)
-      toast.success(editingItem ? "Demo item updated. Changes are not saved." : "Demo item added. Changes are not saved.")
+      toast.success(editingItem ? "Inventory item updated." : "Inventory item added.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to save inventory item.")
     } finally {
       setIsSaving(false)
     }
   }
 
   const deleteInventoryItem = async (item: InventoryItem) => {
-    toast(`Delete ${capitalizeWords(item.name)}?`, {
-      action: { label: "Delete", onClick: () => void removeInventoryItem(item) },
-      cancel: { label: "Cancel", onClick: () => undefined },
-    })
+    toast.custom((toastId) => (
+      <div className="w-[min(390px,calc(100vw-2rem))] rounded-xl border border-destructive/20 bg-card p-4 text-card-foreground shadow-xl">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <Trash2 className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Delete inventory item?</p>
+            <p className="mt-1 break-words text-sm text-muted-foreground">{capitalizeWords(item.name)} will be permanently removed.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button size="sm" variant="outline" onClick={() => toast.dismiss(toastId)}>Cancel</Button>
+              <Button size="sm" variant="destructive" onClick={() => { toast.dismiss(toastId); void removeInventoryItem(item) }}>Delete item</Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    ), { duration: 10000 })
   }
 
-  const removeInventoryItem = (item: InventoryItem) => {
-    setInventoryItems((current) => current.filter((existing) => existing.id !== item.id))
-    toast.success("Demo item removed. Changes are not saved.")
+  const removeInventoryItem = async (item: InventoryItem) => {
+    try {
+      const response = await fetch(`/api/admin/inventory/${item.id}`, { method: "DELETE" })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to delete item.")
+      setInventoryItems((current) => current.filter((existing) => existing.id !== item.id))
+      toast.success("Inventory item deleted.")
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to delete item.") }
   }
 
   const openEditDialog = (item: InventoryItem) => {
@@ -175,7 +208,7 @@ export default function InventoryPage() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">Inventory</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Demo supplies by branch. Changes are not saved.
+                Inventory for {branch === "sm" ? "SM Branch" : "Gateway 1"}.
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -267,9 +300,9 @@ export default function InventoryPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                  {visibleItems.length === 0 ? (
+                  {isLoading || visibleItems.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">No inventory items found.</TableCell>
+                      <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">{isLoading ? "Loading inventory…" : "No inventory items found."}</TableCell>
                     </TableRow>
                   ) : visibleItems.map((item) => {
                     const status = getInventoryStatus(item.stock)

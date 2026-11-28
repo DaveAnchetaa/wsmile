@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
 import { NavUser } from "@/components/nav-user";
 import {
@@ -50,7 +50,6 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
-import { mockInventoryItems, mockInventoryOrders } from "@/app/lib/admin-mock-data";
 
 type OrderStatus = "ordered" | "received" | "cancelled";
 type Order = {
@@ -74,11 +73,13 @@ type OrderForm = {
   sku: string;
   quantity: string;
   status: OrderStatus;
+  branch: string;
 };
 const emptyForm: OrderForm = {
   sku: "",
   quantity: "",
   status: "ordered",
+  branch: "",
 };
 const statusLabel = (status: OrderStatus) =>
   status.replace("_", " ").replace(/^./, (letter) => letter.toUpperCase());
@@ -90,38 +91,34 @@ const branches = [
 ];
 
 export default function OrdersPage() {
-  const [orders, setOrders] = useState<Order[]>(() =>
-    mockInventoryOrders.map((order) => ({ ...order })),
-  );
-  const [inventoryItems] = useState<InventoryOption[]>(() => {
-    const items = new Map<string, InventoryOption>();
-    mockInventoryItems.forEach((item) => {
-      const existing = items.get(item.sku);
-      if (existing) {
-        if (!existing.branches.includes(item.branch)) existing.branches.push(item.branch);
-        return;
-      }
-      items.set(item.sku, {
-        name: item.name,
-        sku: item.sku,
-        category: item.category,
-        stock_unit: item.stock_unit,
-        branches: [item.branch],
-      });
-    });
-    return [...items.values()];
-  });
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [inventoryItems, setInventoryItems] = useState<InventoryOption[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [filter, setFilter] = useState("all");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [form, setForm] = useState<OrderForm>(emptyForm);
-  const saving = false;
+  const [saving, setSaving] = useState(false);
   const [combineOpen, setCombineOpen] = useState(false);
   const [combiningOrder, setCombiningOrder] = useState<Order | null>(null);
   const [combineBranch, setCombineBranch] = useState("");
   const [combineQuantity, setCombineQuantity] = useState("");
-  const combining = false;
-  const saveOrder = (event: FormEvent<HTMLFormElement>) => {
+  const [combining, setCombining] = useState(false);
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const response = await fetch("/api/admin/inventory/orders")
+        const result = await response.json()
+        if (!response.ok || !Array.isArray(result.data) || !Array.isArray(result.inventory)) throw new Error(result.error || "Unable to load orders.")
+        setOrders(result.data)
+        setInventoryItems(result.inventory)
+      } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to load orders.") }
+      finally { setIsLoading(false) }
+    }
+    void load()
+  }, [])
+
+  const saveOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const item = inventoryItems.find((option) => option.sku === form.sku);
     const quantity = Number(form.quantity);
@@ -129,37 +126,52 @@ export default function OrdersPage() {
       toast.error("Choose an item and enter a valid quantity.");
       return;
     }
-    const order: Order = {
-      id: editingOrder?.id ?? `demo-order-${Date.now()}`,
-      item_name: item.name,
-      sku: item.sku,
-      quantity,
-      combined_quantity: editingOrder?.combined_quantity ?? 0,
-      status: form.status,
-      branch: editingOrder?.branch ?? item.branches[0] ?? "sm",
-      created_at: editingOrder?.created_at ?? new Date().toISOString(),
-    };
-    setOrders((current) =>
-      editingOrder
-        ? current.map((existing) => existing.id === editingOrder.id ? order : existing)
-        : [order, ...current],
-    );
+    if (!(editingOrder?.branch ?? form.branch)) { toast.error("Choose an order branch."); return }
+    setSaving(true)
+    try {
+      const response = await fetch(editingOrder ? `/api/admin/inventory/orders/${editingOrder.id}` : "/api/admin/inventory/orders", {
+        method: editingOrder ? "PATCH" : "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sku: form.sku, quantity, status: form.status, branch: editingOrder?.branch ?? form.branch }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to save order.")
+      setOrders((current) => editingOrder ? current.map((existing) => existing.id === editingOrder.id ? result.data : existing) : [result.data, ...current])
     setDialogOpen(false);
     setEditingOrder(null);
     setForm(emptyForm);
-    toast.success(editingOrder ? "Demo order updated." : "Demo order added. Changes are not saved.");
+    toast.success(editingOrder ? "Order updated." : "Order created.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to save order.") }
+    finally { setSaving(false) }
   };
 
   const deleteOrder = async (order: Order) => {
-    toast(`Delete order for ${capitalizeWords(order.item_name)}?`, {
-      action: { label: "Delete", onClick: () => void removeOrder(order) },
-      cancel: { label: "Cancel", onClick: () => undefined },
-    });
+    toast.custom((toastId) => (
+      <div className="w-[min(390px,calc(100vw-2rem))] rounded-xl border border-destructive/20 bg-card p-4 text-card-foreground shadow-xl">
+        <div className="flex items-start gap-3">
+          <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <Trash2 className="size-4" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">Delete purchase order?</p>
+            <p className="mt-1 break-words text-sm text-muted-foreground">Order for {capitalizeWords(order.item_name)} will be permanently removed.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <Button size="sm" variant="outline" onClick={() => toast.dismiss(toastId)}>Cancel</Button>
+              <Button size="sm" variant="destructive" onClick={() => { toast.dismiss(toastId); void removeOrder(order) }}>Delete order</Button>
+            </div>
+          </div>
+        </div>
+      </div>
+    ), { duration: 10000 });
   };
 
-  const removeOrder = (order: Order) => {
+  const removeOrder = async (order: Order) => {
+    try {
+    const response = await fetch(`/api/admin/inventory/orders/${order.id}`, { method: "DELETE" })
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error || "Unable to delete order.")
     setOrders((current) => current.filter((existing) => existing.id !== order.id));
-    toast.success("Demo order removed. Changes are not saved.");
+    toast.success("Order deleted.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to delete order.") }
   };
 
   const openCombine = (order: Order) => {
@@ -173,7 +185,7 @@ export default function OrdersPage() {
     setCombineOpen(true);
   };
 
-  const combineOrder = (event: FormEvent<HTMLFormElement>) => {
+  const combineOrder = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!combiningOrder) return;
     const quantity = Number(combineQuantity);
@@ -181,18 +193,17 @@ export default function OrdersPage() {
       toast.error("Choose a destination branch and a valid quantity.");
       return;
     }
-    setOrders((current) => current.map((order) => {
-      if (order.id !== combiningOrder.id) return order;
-      const combined_quantity = order.combined_quantity + quantity;
-      return {
-        ...order,
-        combined_quantity,
-        status: combined_quantity === order.quantity ? "received" : order.status,
-      };
-    }));
+    setCombining(true)
+    try {
+      const response = await fetch("/api/admin/inventory/orders/combine", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: combiningOrder.id, branch: combineBranch, quantity }) })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to combine stock.")
+      setOrders((current) => current.map((order) => order.id === combiningOrder.id ? result.order : order))
+      toast.success("Stock added to branch inventory.")
     setCombineOpen(false);
     setCombiningOrder(null);
-    toast.success("Demo stock allocation updated. Changes are not saved.");
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to combine stock.") }
+    finally { setCombining(false) }
   };
 
   const openEdit = (order: Order) => {
@@ -201,6 +212,7 @@ export default function OrdersPage() {
       sku: order.sku ?? "",
       quantity: String(order.quantity),
       status: order.status,
+      branch: order.branch ?? "",
     });
     setDialogOpen(true);
   };
@@ -217,6 +229,9 @@ export default function OrdersPage() {
   const selectedBranchLabels = selectedItem?.branches
     .map((branch) => branches.find((option) => option.value === branch)?.label ?? capitalizeWords(branch))
     .join(", ");
+  const combineBranchOptions = combiningOrder
+    ? inventoryItems.find((item) => item.sku === combiningOrder.sku)?.branches ?? []
+    : []
 
   return (
     <SidebarProvider>
@@ -239,7 +254,7 @@ export default function OrdersPage() {
                 </a>
               </Button>
               <h1 className="text-2xl font-bold">Purchase Orders</h1>
-              <p className="mt-1 text-muted-foreground">Demo purchase orders across both branches. Changes are not saved.</p>
+              <p className="mt-1 text-muted-foreground">Track incoming supplies and distribute received stock to either branch.</p>
             </div>
             <Button
               className="bg-primary font-bold text-primary-foreground hover:bg-primary/90"
@@ -306,13 +321,13 @@ export default function OrdersPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {visibleOrders.length === 0 ? (
+                {isLoading || visibleOrders.length === 0 ? (
                   <TableRow>
                     <TableCell
                       colSpan={8}
                       className="py-10 text-center text-muted-foreground"
                     >
-                      No orders found.
+                      {isLoading ? "Loading orders…" : "No orders found."}
                     </TableCell>
                   </TableRow>
                 ) : visibleOrders.map((order) => (
@@ -394,7 +409,7 @@ export default function OrdersPage() {
                     {editingOrder ? "Edit purchase order" : "New purchase order"}
                   </DialogTitle>
                   <DialogDescription>
-                    Demo orders use the inventory catalog. Combining stock only changes this page.
+                    Select a catalog item and branch. Received stock is added to inventory when combined.
                   </DialogDescription>
                 </div>
               </div>
@@ -404,7 +419,10 @@ export default function OrdersPage() {
                 <Label htmlFor="order-item">Inventory item</Label>
                 <Select
                   value={form.sku}
-                  onValueChange={(sku) => setForm({ ...form, sku })}
+                  onValueChange={(sku) => {
+                    const item = inventoryItems.find((option) => option.sku === sku)
+                    setForm({ ...form, sku, branch: item?.branches[0] ?? "" })
+                  }}
                   disabled={itemOptions.length === 0}
                 >
                   <SelectTrigger id="order-item" className="h-auto min-h-10 w-full py-2">
@@ -444,6 +462,17 @@ export default function OrdersPage() {
                       <dd className="font-medium">{selectedBranchLabels || "No branch assignment"}</dd>
                     </div>
                   </dl>
+                </div>
+              )}
+              {!editingOrder && selectedItem && (
+                <div className="grid gap-2">
+                  <Label htmlFor="order-branch">Order branch</Label>
+                  <Select value={form.branch} onValueChange={(branch) => setForm({ ...form, branch })}>
+                    <SelectTrigger id="order-branch" className="w-full"><SelectValue placeholder="Select a branch" /></SelectTrigger>
+                    <SelectContent>
+                      {selectedItem.branches.map((value) => <SelectItem key={value} value={value}>{branches.find((option) => option.value === value)?.label ?? capitalizeWords(value)}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
                 </div>
               )}
               <div className="grid gap-2">
@@ -527,7 +556,7 @@ export default function OrdersPage() {
                     <SelectValue placeholder="Select a branch" />
                   </SelectTrigger>
                   <SelectContent>
-                    {branches.map((branch) => (
+                    {branches.filter((branch) => combineBranchOptions.includes(branch.value)).map((branch) => (
                       <SelectItem key={branch.value} value={branch.value}>
                         {branch.label}
                       </SelectItem>
