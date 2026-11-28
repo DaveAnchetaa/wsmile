@@ -1,5 +1,5 @@
 "use client"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -13,7 +13,6 @@ import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Calendar, Download, Wallet, Users, CheckCircle2, Clock } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { mockAnalytics } from "@/app/lib/admin-mock-data"
 import {
   AreaChart,
   Area,
@@ -32,6 +31,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
+import { getAdminBranch, ADMIN_BRANCH_KEY, type AdminBranch } from "@/app/lib/admin-branch"
+import { toast } from "sonner"
 
 type AnalyticsData = {
   summary: {
@@ -57,20 +58,67 @@ const formatDelta = (current: number, previous: number, suffix = "vs last period
   return `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}% ${suffix}`
 }
 
+const emptyAnalytics: AnalyticsData = {
+  summary: { revenue: 0, previousRevenue: 0, activePatients: 0, previousActivePatients: 0, treatmentSuccess: 0, previousTreatmentSuccess: 0, appointments: 0, previousAppointments: 0 },
+  revenueData: [],
+  demographics: [
+    { label: "0–17", value: 0, color: "#0ea5e9" },
+    { label: "18–39", value: 0, color: "#14b8a6" },
+    { label: "40–59", value: 0, color: "#f59e0b" },
+    { label: "60+", value: 0, color: "#8b5cf6" },
+  ],
+  treatmentPopularity: [],
+  clinicalPerformance: [],
+}
+
 export default function AnalyticsPage() {
   const [days, setDays] = useState(30)
   const [treatmentMetric, setTreatmentMetric] = useState<"volume" | "percentage">("volume")
-  const analytics: AnalyticsData = mockAnalytics
-  const isLoading = false
-  const  getInitial = useInitials()
+  const [analytics, setAnalytics] = useState<AnalyticsData>(emptyAnalytics)
+  const [isLoading, setIsLoading] = useState(true)
+  const [branch, setBranch] = useState<AdminBranch>(() => getAdminBranch())
+  const [loadError, setLoadError] = useState("")
+  const getInitial = useInitials()
+
+  useEffect(() => {
+    let active = true
+    fetch(`/api/admin/analytics?days=${days}&branch=${branch}`, { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json()
+        if (!response.ok || !result.data) throw new Error(result.error || "Unable to load analytics.")
+        if (active) {
+          setAnalytics(result.data)
+          setLoadError("")
+        }
+      })
+      .catch((error) => {
+        if (!active) return
+        const message = error instanceof Error ? error.message : "Unable to load analytics."
+        setLoadError(message)
+        toast.error(message)
+      })
+      .finally(() => { if (active) setIsLoading(false) })
+    return () => { active = false }
+  }, [branch, days])
+
+  useEffect(() => {
+    const syncBranch = (event: StorageEvent) => {
+      if (event.key === ADMIN_BRANCH_KEY) {
+        setBranch(getAdminBranch())
+        setIsLoading(true)
+      }
+    }
+    window.addEventListener("storage", syncBranch)
+    return () => window.removeEventListener("storage", syncBranch)
+  }, [])
 
   const { summary, demographics, treatmentPopularity, clinicalPerformance } = analytics
-  const revenueData = analytics.revenueData.slice(-Math.ceil(days / 30))
+  const revenueData = analytics.revenueData
   const total = demographics.reduce((sum, demographic) => sum + demographic.value, 0)
   const summaryStats = [
     { label: "REVENUE", value: formatCurrency(summary.revenue), delta: formatDelta(summary.revenue, summary.previousRevenue), deltaPositive: summary.revenue >= summary.previousRevenue, icon: Wallet },
     { label: "ACTIVE PATIENTS", value: summary.activePatients.toLocaleString(), delta: formatDelta(summary.activePatients, summary.previousActivePatients), deltaPositive: summary.activePatients >= summary.previousActivePatients, icon: Users },
-    { label: "TREATMENT SUCCESS", value: `${summary.treatmentSuccess.toFixed(1)}%`, delta: formatDelta(summary.treatmentSuccess, summary.previousTreatmentSuccess), deltaPositive: summary.treatmentSuccess >= summary.previousTreatmentSuccess, icon: CheckCircle2 },
+    { label: "COMPLETION RATE", value: `${summary.treatmentSuccess.toFixed(1)}%`, delta: formatDelta(summary.treatmentSuccess, summary.previousTreatmentSuccess), deltaPositive: summary.treatmentSuccess >= summary.previousTreatmentSuccess, icon: CheckCircle2 },
     { label: "APPOINTMENTS", value: summary.appointments.toLocaleString(), delta: formatDelta(summary.appointments, summary.previousAppointments), deltaPositive: summary.appointments >= summary.previousAppointments, icon: Clock },
   ]
 
@@ -90,7 +138,7 @@ export default function AnalyticsPage() {
       ["Metric", "Value", "Previous period"],
       ["Revenue", formatCurrency(summary.revenue), formatCurrency(summary.previousRevenue)],
       ["Active patients", summary.activePatients, summary.previousActivePatients],
-      ["Treatment success", `${summary.treatmentSuccess.toFixed(1)}%`, `${summary.previousTreatmentSuccess.toFixed(1)}%`],
+      ["Completion rate", `${summary.treatmentSuccess.toFixed(1)}%`, `${summary.previousTreatmentSuccess.toFixed(1)}%`],
       ["Appointments", summary.appointments, summary.previousAppointments],
       [],
       ["Revenue chart data"],
@@ -136,10 +184,10 @@ export default function AnalyticsPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Reporting</p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Advanced analytics</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Sample metrics only. Not connected to live records.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Live data for the {branch === "sm" ? "SM Branch" : "Gateway 1"} clinic.</p>
             </div>
             <div className="flex items-center gap-3">
-              <Select value={String(days)} onValueChange={(value) => setDays(Number(value))}>
+              <Select value={String(days)} onValueChange={(value) => { setIsLoading(true); setDays(Number(value)) }}>
                 <SelectTrigger className="h-10 font-medium">
                   <Calendar className="size-4" />
                   <SelectValue />
@@ -157,6 +205,8 @@ export default function AnalyticsPage() {
               </Button>
             </div>
           </div>
+
+          {loadError ? <p role="alert" className="mt-4 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive">{loadError}</p> : null}
 
           {/* Summary stat cards */}
           <div className="mt-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -176,15 +226,15 @@ export default function AnalyticsPage() {
           <div className="mt-6 grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(340px,0.8fr)]">
             <Card className="gap-5 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div><h2 className="font-semibold text-foreground">Revenue trend</h2><p className="mt-0.5 text-xs text-muted-foreground">Monthly collections compared with last year</p></div>
+                <div><h2 className="font-semibold text-foreground">Revenue trend</h2><p className="mt-0.5 text-xs text-muted-foreground">Paid collections in the selected period and the previous period</p></div>
                 <div className="flex items-center gap-4 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-primary" />
-                  This year
+                  Selected period
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="size-2 rounded-full bg-border" />
-                  Last year
+                  Previous period
                 </div>
                 </div>
               </div>
@@ -204,6 +254,7 @@ export default function AnalyticsPage() {
                       tick={{ fill: "var(--muted-foreground)", fontSize: 12 }}
                     />
                     <Tooltip
+                      formatter={(value) => formatCurrency(Number(value ?? 0))}
                       contentStyle={{
                         borderRadius: 12,
                         border: "1px solid var(--border)",
@@ -233,7 +284,7 @@ export default function AnalyticsPage() {
             </Card>
 
             <Card className="gap-4 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
-              <div><h2 className="font-semibold text-foreground">Patient age mix</h2><p className="mt-0.5 text-xs text-muted-foreground">Patients with a recorded age in this period</p></div>
+              <div><h2 className="font-semibold text-foreground">Patient age mix</h2><p className="mt-0.5 text-xs text-muted-foreground">Patients with a recorded birthdate at this branch</p></div>
 
               <div className="relative h-[220px] mt-4">
                 {isLoading ? <Skeleton className="mx-auto size-[200px] rounded-full" /> : <ResponsiveContainer width="100%" height="100%">
@@ -293,11 +344,11 @@ export default function AnalyticsPage() {
                 </Select>
               </div>
               <p className="-mt-4 text-xs text-muted-foreground mb-1">
-                Service volume by category
+                Scheduled, non-cancelled treatments in the selected period
               </p>
 
               {isLoading ? <div className="flex flex-col gap-5">{Array.from({ length: 5 }, (_, index) => <div key={index} className="space-y-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-2.5 w-full" /></div>)}</div> : <div className="flex flex-col gap-5">
-                {treatmentChartData.map((t) => (
+                {treatmentChartData.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No appointments in this period.</p> : treatmentChartData.map((t) => (
                   <div key={t.label}>
                     <div className="flex items-center justify-between mb-2">
                       <p className="font-semibold text-foreground capitalize">{t.label}</p>
@@ -317,11 +368,11 @@ export default function AnalyticsPage() {
             <Card className="gap-5 rounded-lg border border-border bg-card p-5 shadow-sm ring-0 lg:p-6">
               <h2 className="font-semibold text-foreground">Clinical performance</h2>
               <p className="-mt-4 text-xs text-muted-foreground mb-1">
-                Top performing practitioners
+                Appointment completion by practitioner
               </p>
 
               {isLoading ? <div className="flex flex-col gap-6">{Array.from({ length: 4 }, (_, index) => <div key={index} className="flex items-center gap-4"><Skeleton className="size-11 rounded-full" /><div className="flex-1 space-y-2"><Skeleton className="h-4 w-2/3" /><Skeleton className="h-2.5 w-full" /></div></div>)}</div> : <div className="flex flex-col gap-6">
-                {clinicalPerformance.map((doc) => (
+                {clinicalPerformance.length === 0 ? <p className="py-8 text-center text-sm text-muted-foreground">No practitioner appointments in this period.</p> : clinicalPerformance.map((doc) => (
                   <div key={doc.name} className="flex items-center gap-4">
                     <Avatar className="size-11 shrink-0">
                       {doc.image 
