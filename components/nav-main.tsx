@@ -35,6 +35,8 @@ export function NavMain({
         {items.map((item) => {
           const isActive =
             pathname === item.url ||
+            (pathname.startsWith("/admin/patients/") &&
+              item.url === "/admin/patients") ||
             (pathname.startsWith("/admin/inventory/") &&
               item.url === "/admin/inventory")
 
