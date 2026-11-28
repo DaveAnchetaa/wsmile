@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
+import { writeAuditLog } from "../audit/write"
 
 const validBranch = (value: unknown): value is "sm" | "gateway" => value === "sm" || value === "gateway"
 const responseError = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status })
@@ -43,6 +44,7 @@ export async function POST(request: NextRequest) {
     }).select().single()
     if (error?.code === "23505") return responseError("That SKU already exists in this branch.", 409)
     if (error) throw error
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "inventory item", recordId: data.id, recordName: data.name, branch: data.branch, details: { sku: data.sku, stock: data.stock } })
     return NextResponse.json({ success: true, data }, { status: 201 })
   } catch (error) {
     console.error("Unable to create inventory item", error)

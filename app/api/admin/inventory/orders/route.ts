@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
+import { writeAuditLog } from "../../audit/write"
 
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status })
 const validBranch = (value: unknown): value is "sm" | "gateway" => value === "sm" || value === "gateway"
@@ -44,6 +45,7 @@ export async function POST(request: NextRequest) {
     if (!item) return fail("That item is not available in the selected branch.", 404)
     const { data, error } = await supabaseAdmin.from("inventory_order").insert({ id: `order-${randomUUID()}`, item_name: item.name, sku, quantity, status: "ordered", branch, combined_quantity: 0 }).select().single()
     if (error) throw error
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "inventory order", recordId: data.id, recordName: data.item_name, branch: data.branch, details: { quantity: data.quantity, sku: data.sku } })
     return NextResponse.json({ success: true, data }, { status: 201 })
   } catch (error) {
     console.error("Unable to create inventory order", error)

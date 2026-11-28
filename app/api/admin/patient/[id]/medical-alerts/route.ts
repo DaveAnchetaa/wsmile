@@ -2,6 +2,7 @@ import { randomUUID } from "crypto"
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../../access"
+import { writeAuditLog } from "../../../audit/write"
 
 const severities = new Set(["critical", "important", "informational"])
 
@@ -10,7 +11,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     const access = await requirePatientAdmin()
     if ("denied" in access) return access.denied
     const { id } = await params
-    const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id").eq("id", id).maybeSingle()
+    const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id, name, branch").eq("id", id).maybeSingle()
     if (patientError) throw patientError
     if (!patient) return NextResponse.json({ success: false, error: "Patient not found." }, { status: 404 })
     const { data, error } = await supabaseAdmin.from("clinic_patient_medical_alert")
@@ -35,7 +36,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (value.length < 2 || value.length > 500 || !severities.has(severity)) {
       return NextResponse.json({ success: false, error: "Enter a medical alert and choose its severity." }, { status: 400 })
     }
-    const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id").eq("id", id).maybeSingle()
+    const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id, name, branch").eq("id", id).maybeSingle()
     if (patientError) throw patientError
     if (!patient) return NextResponse.json({ success: false, error: "Patient not found." }, { status: 404 })
     const { data, error } = await supabaseAdmin.from("clinic_patient_medical_alert").insert({
@@ -47,6 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       value,
     }).select("id, label, severity, value, created_at, updated_at").single()
     if (error) throw error
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "medical alert", recordId: data.id, recordName: patient.name, branch: patient.branch, details: { severity } })
     return NextResponse.json({ success: true, alert: data }, { status: 201 })
   } catch (error) {
     console.error("Unable to create patient medical alert", error)

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../../../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
+import { writeAuditLog } from "../../../audit/write"
 
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status })
 
@@ -29,6 +30,7 @@ export async function POST(request: NextRequest) {
       if (updateError) throw updateError
       return fail("Order changed during this update. Stock was rolled back; refresh and try again.", 409)
     }
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "inventory stock", recordId: updatedItem.id, recordName: order.item_name, branch: body.branch, details: { addedQuantity: quantity, resultingStock: updatedItem.stock, orderId: order.id } })
     return NextResponse.json({ success: true, order: updatedOrder, inventory: updatedItem })
   } catch (error) {
     console.error("Unable to combine inventory order", error)

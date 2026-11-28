@@ -2,6 +2,7 @@ import { randomUUID } from "crypto"
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../../access"
+import { writeAuditLog } from "../../../audit/write"
 
 const branches = new Set(["sm", "gateway"])
 const appointmentStatuses = new Set(["pending", "confirmed", "in_progress", "completed", "cancelled", "rescheduled", "no_show"])
@@ -12,7 +13,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     if ("denied" in access) return access.denied
     const { id } = await params
     const [{ data: patient, error: patientError }, { data: appointments, error }, { data: dentists, error: dentistError }] = await Promise.all([
-      supabaseAdmin.from("clinic_patient").select("id, branch").eq("id", id).maybeSingle(),
+      supabaseAdmin.from("clinic_patient").select("id, name, branch").eq("id", id).maybeSingle(),
       supabaseAdmin.from("clinic_appointment").select("id, dentist_id, appointment_date, treatment, status, priority, branch").eq("clinic_patient_id", id).order("appointment_date", { ascending: false }),
       supabaseAdmin.from("user").select("id, name").eq("role", "dentist").order("name"),
     ])
@@ -47,7 +48,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ success: false, error: "Choose a valid dentist, treatment, and branch." }, { status: 400 })
     }
     const [{ data: patient, error: patientError }, { data: dentist, error: dentistError }] = await Promise.all([
-      supabaseAdmin.from("clinic_patient").select("id").eq("id", id).maybeSingle(),
+      supabaseAdmin.from("clinic_patient").select("id, name, branch").eq("id", id).maybeSingle(),
       supabaseAdmin.from("user").select("id, name").eq("id", dentistId).eq("role", "dentist").maybeSingle(),
     ])
     if (patientError) throw patientError
@@ -67,18 +68,20 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       created_by: access.userId,
     }).select("id, dentist_id, appointment_date, treatment, status, priority, branch").single()
     if (error) throw error
-    const { error: invoiceError } = await supabaseAdmin.from("clinic_billing").insert({
+    const { data: invoice, error: invoiceError } = await supabaseAdmin.from("clinic_billing").insert({
       id: `invoice-${randomUUID()}`,
       appointment_id: data.id,
       bill: null,
       status: "pending",
       payment_method: "unpaid",
-    })
+    }).select("id").single()
     if (invoiceError) {
       const { error: rollbackError } = await supabaseAdmin.from("clinic_appointment").delete().eq("id", data.id)
       if (rollbackError) console.error("Unable to roll back appointment after invoice creation failed", rollbackError)
       throw invoiceError
     }
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "appointment", recordId: data.id, recordName: patient.name, branch, details: { treatment, appointmentDate: data.appointment_date, dentist: dentist.name } })
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "invoice", recordId: invoice.id, recordName: patient.name, branch, details: { appointmentId: data.id, generatedWithAppointment: true } })
     return NextResponse.json({ success: true, appointment: { ...data, dentist } }, { status: 201 })
   } catch (error) {
     console.error("Unable to create patient appointment", error)
@@ -105,6 +108,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .maybeSingle()
     if (error) throw error
     if (!data) return NextResponse.json({ success: false, error: "Appointment not found." }, { status: 404 })
+    await writeAuditLog({ actorId: access.userId, action: "PATCH", resource: "appointment", recordId: data.id, recordName: id, branch: data.branch, details: { status } })
     const { data: dentist, error: dentistError } = await supabaseAdmin.from("user")
       .select("id, name").eq("id", data.dentist_id).maybeSingle()
     if (dentistError) throw dentistError
@@ -129,10 +133,11 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       .delete()
       .eq("id", appointmentId)
       .eq("clinic_patient_id", id)
-      .select("id")
+      .select("id, treatment, branch")
       .maybeSingle()
     if (error) throw error
     if (!data) return NextResponse.json({ success: false, error: "Appointment not found." }, { status: 404 })
+    await writeAuditLog({ actorId: access.userId, action: "DELETE", resource: "appointment", recordId: data.id, recordName: id, branch: data.branch, details: { treatment: data.treatment } })
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Unable to delete patient appointment", error)

@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index, date, integer, unique, check, numeric } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, date, integer, unique, check, numeric, uuid, jsonb } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -20,6 +20,23 @@ export const user = pgTable("user", {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
 });
+
+export const auditLogs = pgTable("audit_logs", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  performedBy: text("performed_by").references(() => user.id, { onDelete: "set null" }),
+  action: text("action").notNull(),
+  resource: text("resource").notNull(),
+  recordId: text("record_id"),
+  recordName: text("record_name"),
+  branch: text("branch"),
+  status: text("status").notNull().default("normal"),
+  details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("audit_logs_created_at_idx").on(table.createdAt),
+  index("audit_logs_performed_by_idx").on(table.performedBy),
+  index("audit_logs_resource_idx").on(table.resource, table.recordId),
+]);
 
 export const session = pgTable(
   "session",

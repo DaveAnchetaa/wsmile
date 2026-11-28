@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
+import { writeAuditLog } from "../../audit/write"
 
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status })
 const statusForStock = (stock: number) => stock === 0 ? "out_of_stock" : stock < 20 ? "low_stock" : "in_stock"
@@ -21,6 +22,7 @@ export async function PATCH(request: NextRequest, context: RouteContext<"/api/ad
     if (error?.code === "23505") return fail("That SKU already exists in this branch.", 409)
     if (error) throw error
     if (!data) return fail("Inventory item not found.", 404)
+    await writeAuditLog({ actorId: access.userId, action: "PATCH", resource: "inventory item", recordId: data.id, recordName: data.name, branch: data.branch, details: { sku: data.sku, stock: data.stock } })
     return NextResponse.json({ success: true, data })
   } catch (error) {
     console.error("Unable to update inventory item", error)
@@ -33,9 +35,12 @@ export async function DELETE(_request: NextRequest, context: RouteContext<"/api/
     const access = await requirePatientAdmin()
     if ("denied" in access) return access.denied
     const { id } = await context.params
+    const { data: item, error: itemError } = await supabaseAdmin.from("inventory").select("id, name, branch").eq("id", id).maybeSingle()
+    if (itemError) throw itemError
     const { error, count } = await supabaseAdmin.from("inventory").delete({ count: "exact" }).eq("id", id)
     if (error) throw error
     if (!count) return fail("Inventory item not found.", 404)
+    await writeAuditLog({ actorId: access.userId, action: "DELETE", resource: "inventory item", recordId: id, recordName: item?.name, branch: item?.branch })
     return NextResponse.json({ success: true })
   } catch (error) {
     console.error("Unable to delete inventory item", error)

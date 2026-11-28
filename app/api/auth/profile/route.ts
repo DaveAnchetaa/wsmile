@@ -2,6 +2,7 @@ import { auth } from "@/app/lib/auth";
 import { supabaseAdmin } from "@/utils/supabase/server";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { writeAuditLog } from "@/app/api/admin/audit/write";
 
 export async function POST(req: NextRequest) {
     const session = await auth.api.getSession({
@@ -80,6 +81,8 @@ export async function POST(req: NextRequest) {
             console.error("Unable to update user profile", error)
             return NextResponse.json({ error: "Unable to update your profile" }, { status: 500 });
         }
+
+        await writeAuditLog({ actorId: session.user.id, action: "POST", resource: "user profile", recordId: session.user.id, recordName: data.name, details: { fields: ["name", "birthdate", ...(typeof body.image === "string" ? ["image"] : [])] } })
 
         return NextResponse.json({ success: true, profile: data }, { status: 200 });
     } catch (error) {

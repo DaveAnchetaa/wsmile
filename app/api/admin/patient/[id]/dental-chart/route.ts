@@ -7,6 +7,7 @@ import {
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { NextResponse } from "next/server"
 import { requirePatientAdmin } from "../../access"
+import { writeAuditLog } from "../../../audit/write"
 
 const conditionKeys = new Set<string>(DENTAL_CHART_CONDITIONS.map(({ key }) => key))
 const surfaces = new Set<string>(DENTAL_CHART_SURFACES)
@@ -40,6 +41,7 @@ export async function GET(
       .eq("clinic_patient_id", id)
       .order("tooth_number", { ascending: true })
     if (error) throw error
+    const { data: patient } = await supabaseAdmin.from("clinic_patient").select("name, branch").eq("id", id).maybeSingle()
 
     return NextResponse.json({ success: true, teeth: data ?? [] })
   } catch (error) {
@@ -80,14 +82,17 @@ export async function PUT(
       return NextResponse.json({ success: false, error: "Invalid tooth condition." }, { status: 400 })
     }
 
+    const { data: patient } = await supabaseAdmin.from("clinic_patient").select("name, branch").eq("id", id).maybeSingle()
     if (body.condition === null) {
-      const { error } = await supabaseAdmin
+      const { data: deleted, error } = await supabaseAdmin
         .from("dental_chart")
         .delete()
         .eq("clinic_patient_id", id)
         .eq("tooth_number", toothNumber)
         .eq("surface", body.surface)
+        .select("id")
       if (error) throw error
+      if (deleted?.length) await writeAuditLog({ actorId: access.userId, action: "DELETE", resource: "dental chart entry", recordId: deleted[0].id, recordName: patient?.name ?? id, branch: patient?.branch, details: { toothNumber, surface: body.surface } })
 
       return NextResponse.json({
         success: true,
@@ -95,6 +100,7 @@ export async function PUT(
       })
     }
 
+    const { data: existing } = await supabaseAdmin.from("dental_chart").select("id").eq("clinic_patient_id", id).eq("tooth_number", toothNumber).eq("surface", body.surface).maybeSingle()
     const { data, error } = await supabaseAdmin
       .from("dental_chart")
       .upsert({
@@ -110,6 +116,7 @@ export async function PUT(
       .select("id, tooth_number, surface, condition, updated_at")
       .single()
     if (error) throw error
+    await writeAuditLog({ actorId: access.userId, action: "PUT", resource: "dental chart entry", recordId: data.id, recordName: patient?.name ?? id, branch: patient?.branch, details: { toothNumber, surface: body.surface, condition: body.condition } })
 
     return NextResponse.json({ success: true, tooth: data })
   } catch (error) {

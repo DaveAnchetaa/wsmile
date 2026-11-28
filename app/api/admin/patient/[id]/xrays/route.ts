@@ -2,6 +2,7 @@ import { randomUUID } from "crypto"
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../../access"
+import { writeAuditLog } from "../../../audit/write"
 
 const bucket = "patient-xrays"
 const maxFileSize = 10 * 1024 * 1024
@@ -41,7 +42,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!(file instanceof File) || file.size === 0 || !imageTypes.has(file.type) || file.size > maxFileSize) {
       return NextResponse.json({ success: false, error: "Choose a JPEG, PNG, or WebP X-ray image up to 10 MB." }, { status: 400 })
     }
-    const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id").eq("id", id).maybeSingle()
+    const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id, name, branch").eq("id", id).maybeSingle()
     if (patientError) throw patientError
     if (!patient) return NextResponse.json({ success: false, error: "Patient not found." }, { status: 404 })
     const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp"
@@ -63,6 +64,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       await supabaseAdmin.storage.from(bucket).remove([storagePath])
       throw error
     }
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "X-ray", recordId: data.id, recordName: patient.name, branch: patient.branch, details: { fileName: data.file_name } })
     const { data: signed, error: signError } = await supabaseAdmin.storage.from(bucket).createSignedUrl(storagePath, 60 * 60)
     if (signError) throw signError
     return NextResponse.json({ success: true, xray: { id: data.id, file_name: data.file_name, created_at: data.created_at, image_url: signed.signedUrl } }, { status: 201 })

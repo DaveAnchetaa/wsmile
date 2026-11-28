@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
+import { writeAuditLog } from "../audit/write"
 import { requirePatientAdmin } from "../patient/access"
 
 const validBranches = new Set(["sm", "gateway"])
@@ -75,18 +76,20 @@ export async function POST(request: Request) {
       created_by: access.userId,
     }).select("id, clinic_patient_id, dentist_id, treatment, appointment_date, status, priority, branch").single()
     if (error) throw error
-    const { error: invoiceError } = await supabaseAdmin.from("clinic_billing").insert({
+    const { data: invoice, error: invoiceError } = await supabaseAdmin.from("clinic_billing").insert({
       id: `invoice-${randomUUID()}`,
       appointment_id: data.id,
       bill: null,
       status: "pending",
       payment_method: "unpaid",
-    })
+    }).select("id").single()
     if (invoiceError) {
       const { error: rollbackError } = await supabaseAdmin.from("clinic_appointment").delete().eq("id", data.id)
       if (rollbackError) console.error("Unable to roll back appointment after invoice creation failed", rollbackError)
       throw invoiceError
     }
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "appointment", recordId: data.id, recordName: patient.name, branch, details: { treatment, appointmentDate: data.appointment_date, dentist: dentist.name } })
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "invoice", recordId: invoice.id, recordName: patient.name, branch, details: { appointmentId: data.id, generatedWithAppointment: true } })
     return NextResponse.json({ success: true, appointment: {
       ...data,
       patient: { id: patient.id, name: patient.name, email: patient.email ?? "", image: null, role: "patient" },

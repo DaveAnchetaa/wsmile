@@ -6,7 +6,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -37,7 +37,10 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { mockAuditEntries, type MockAuditEntry } from "@/app/lib/admin-mock-data"
+import type { MockAuditEntry } from "@/app/lib/admin-mock-data"
+import { toast } from "sonner"
+
+type AuditEntry = MockAuditEntry & { resource: string; record_id: string | null; branch: string | null; details: Record<string, unknown> }
 
 function initialsOf(name: string) {
   return name
@@ -50,14 +53,29 @@ function initialsOf(name: string) {
 }
 
 export default function AuditLogsPage() {
-  const allAuditEntries = mockAuditEntries
+  const [allAuditEntries, setAllAuditEntries] = useState<AuditEntry[]>([])
+  const [isLoading, setIsLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
   const [role, setRole] = useState("all")
   const [status, setStatus] = useState("all")
   const [dateRange, setDateRange] = useState("all")
   const [reportOpen, setReportOpen] = useState(false)
-  const [reportLogs, setReportLogs] = useState<MockAuditEntry[]>([])
+  const [reportLogs, setReportLogs] = useState<AuditEntry[]>([])
+  const reportLoading = false
+
+  useEffect(() => {
+    let active = true
+    fetch("/api/admin/audit", { cache: "no-store" })
+      .then(async response => {
+        const result = await response.json()
+        if (!response.ok || !Array.isArray(result.entries)) throw new Error(result.error || "Unable to load audit logs.")
+        if (active) setAllAuditEntries(result.entries as AuditEntry[])
+      })
+      .catch(error => { if (active) toast.error(error instanceof Error ? error.message : "Unable to load audit logs.") })
+      .finally(() => { if (active) setIsLoading(false) })
+    return () => { active = false }
+  }, [])
 
   const updateFilter = (update: () => void) => {
     setPage(1)
@@ -66,7 +84,7 @@ export default function AuditLogsPage() {
 
   const now = new Date()
   const filteredAuditEntries = allAuditEntries.filter((log) => {
-    const searchableText = `${log.id} ${log.admin.name} ${log.action} ${log.user?.name ?? ""}`.toLowerCase()
+    const searchableText = `${log.id} ${log.admin.name} ${log.action} ${log.resource} ${log.record_id ?? ""} ${log.user?.name ?? ""}`.toLowerCase()
     const logDate = new Date(log.created_at)
     const ageInDays = (now.getTime() - logDate.getTime()) / (24 * 60 * 60 * 1000)
     return (
@@ -86,10 +104,12 @@ export default function AuditLogsPage() {
   const criticalEvents = allAuditEntries.filter((log) => (
     log.status === "critical" && now.getTime() - new Date(log.created_at).getTime() <= 24 * 60 * 60 * 1000
   )).length
-  const mostActiveUser = allAuditEntries.length
-    ? { name: allAuditEntries[0].admin.name, image: allAuditEntries[0].admin.image ?? undefined, actions: todayActivity }
+  const todayByUser = allAuditEntries.filter(log => new Date(log.created_at).toDateString() === now.toDateString())
+    .reduce((totals, log) => totals.set(log.admin.id, { log, count: (totals.get(log.admin.id)?.count ?? 0) + 1 }), new Map<string, { log: AuditEntry; count: number }>())
+  const mostActive = [...todayByUser.values()].sort((a, b) => b.count - a.count)[0]
+  const mostActiveUser = mostActive
+    ? { name: mostActive.log.admin.name, image: mostActive.log.admin.image ?? undefined, actions: mostActive.count }
     : null
-  const reportLoading = false
 
   const summaryStats = [
     {
@@ -117,20 +137,24 @@ export default function AuditLogsPage() {
     setReportOpen(true)
   }
 
-  const downloadReport = (logsToDownload: MockAuditEntry[]) => {
+  const downloadReport = (logsToDownload: AuditEntry[]) => {
     const csvValue = (value: string) => `"${value.replaceAll('"', '""')}"`
-    const getJoinedName = (value: MockAuditEntry["admin"] | MockAuditEntry["user"]) => {
+    const getJoinedName = (value: AuditEntry["admin"] | AuditEntry["user"]) => {
       const person = Array.isArray(value) ? value[0] : value
       return person?.name ?? ""
     }
     const rows = [
-      ["Log ID", "Performed By", "Role", "Action", "Record Affected", "Date", "Status"],
+      ["Log ID", "Performed By", "Role", "Action", "Resource", "Record ID", "Record Affected", "Branch", "Details", "Date", "Status"],
       ...logsToDownload.map((log) => [
         log.id,
         getJoinedName(log.admin),
         (Array.isArray(log.admin) ? log.admin[0]?.role : log.admin?.role) ?? "",
         log.action,
+        log.resource,
+        log.record_id ?? "",
         getJoinedName(log.user),
+        log.branch ?? "",
+        JSON.stringify(log.details ?? {}),
         format(new Date(log.created_at), "yyyy-MM-dd HH:mm:ss"),
         log.status,
       ]),
@@ -165,9 +189,7 @@ export default function AuditLogsPage() {
           <div className="flex items-center justify-between flex-wrap gap-4">
             <div>
               <h1 className="text-2xl font-bold">Audit Logs</h1>
-              <p className="text-muted-foreground mt-1">
-                Sample activity only. No live audit records are stored.
-              </p>
+              <p className="text-muted-foreground mt-1">Live audit records for admin changes across clinic records.</p>
             </div>
             <div className="flex items-center gap-3">
               <Button variant="outline" className="font-medium" onClick={() => void exportLogs()} disabled={reportLoading}>
@@ -308,7 +330,9 @@ export default function AuditLogsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {audit.length === 0 ? (
+                {isLoading ? (
+                  <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">Loading audit activity…</TableCell></TableRow>
+                ) : audit.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={7} className="py-10 text-center text-muted-foreground">
                       No audit activity matches the selected filters.
@@ -317,8 +341,8 @@ export default function AuditLogsPage() {
                 ) : (
                   audit.map((log) => (
                     <TableRow key={log.id}>
-                      <TableCell className="font-medium text-foreground uppercase">
-                        #{log.id}
+                      <TableCell className="font-medium text-foreground uppercase" title={log.id}>
+                        #{log.id.slice(0, 8)}
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-3">
@@ -355,9 +379,10 @@ export default function AuditLogsPage() {
                         </span>
                       </TableCell>
                       <TableCell>
-                        <p className="text-foreground capitalize">{log.user?.name ?? "—"}</p>
+                        <p className="text-foreground capitalize">{log.resource || "—"}</p>
+                        {log.user?.name && <p className="mt-0.5 text-xs text-muted-foreground">{log.user.name}</p>}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">{format(new Date(log.created_at), "MMM d, yyyy")}</TableCell>
+                      <TableCell className="text-muted-foreground">{format(new Date(log.created_at), "MMM d, yyyy h:mm a")}</TableCell>
                       <TableCell>
                         <Badge
                           className={cn(

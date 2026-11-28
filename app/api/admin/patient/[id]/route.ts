@@ -2,6 +2,7 @@ import { supabaseAdmin } from "@/utils/supabase/server"
 import { NextResponse } from "next/server"
 import { requirePatientAdmin } from "../access"
 import { randomUUID } from "crypto"
+import { writeAuditLog } from "../../audit/write"
 
 const PATIENT_PHOTO_BUCKET = "patient-photos"
 const allowedSexes = new Set(["female", "male"])
@@ -37,6 +38,7 @@ export async function GET(
       if (photoError) throw photoError
       photoUrl = signedPhoto.signedUrl
     }
+
 
     return NextResponse.json({
       success: true,
@@ -136,6 +138,7 @@ export async function PATCH(
       if (photo && photoPath) await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([photoPath])
       throw error
     }
+    await writeAuditLog({ actorId: access.userId, action: "PATCH", resource: "patient", recordId: data.id, recordName: data.name, branch: data.branch })
     if (photo && existing.photo_path) {
       const { error: removeError } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([existing.photo_path])
       if (removeError) console.error("Unable to remove replaced patient photo", removeError)

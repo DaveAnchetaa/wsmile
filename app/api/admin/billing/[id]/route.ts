@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../../patient/access"
+import { writeAuditLog } from "../../audit/write"
 
 const statuses = new Set(["pending", "unpaid", "paid", "overdue"])
 const paymentMethods = new Set(["unpaid", "cash", "gcash", "credit_card", "debit_card", "bank_transfer", "other"])
@@ -31,6 +32,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient")
       .select("name, email, photo_path").eq("id", appointment.clinic_patient_id).single()
     if (patientError) throw patientError
+    await writeAuditLog({ actorId: access.userId, action: "PATCH", resource: "invoice", recordId: invoice.id, recordName: patient.name, details: { status, paymentMethod, bill } })
     let image: string | null = null
     if (patient.photo_path) {
       const { data: signed, error: photoError } = await supabaseAdmin.storage.from("patient-photos").createSignedUrl(patient.photo_path, 60 * 60)

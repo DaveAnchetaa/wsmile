@@ -2,6 +2,7 @@ import { randomUUID } from "crypto"
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../patient/access"
+import { writeAuditLog } from "../audit/write"
 
 export async function GET() {
   try {
@@ -91,6 +92,7 @@ export async function POST(request: Request) {
     }
     const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("name, email, photo_path").eq("id", appointment.clinic_patient_id).single()
     if (patientError) throw patientError
+    await writeAuditLog({ actorId: access.userId, action: "POST", resource: "invoice", recordId: data.id, recordName: patient.name, details: { appointmentId, bill } })
     let image: string | null = null
     if (patient.photo_path) {
       const { data: signed, error: photoError } = await supabaseAdmin.storage.from("patient-photos").createSignedUrl(patient.photo_path, 60 * 60)

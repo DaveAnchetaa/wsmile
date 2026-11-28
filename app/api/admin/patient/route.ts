@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/utils/supabase/server"
 import { randomUUID } from "crypto"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
+import { writeAuditLog } from "../audit/write"
 
 const allowedSexes = new Set(["female", "male"])
 const allowedBranches = new Set(["sm", "gateway"])
@@ -81,6 +82,8 @@ export async function GET(request: NextRequest) {
       }
       patients.push({ ...patient, photo_url: photoUrl, next_visit })
     }
+
+    const session = await auth.api.getSession({ headers: await headers() })
 
     return NextResponse.json({
       success: true,
@@ -229,6 +232,8 @@ export async function POST(request: Request) {
       )
     }
 
+    const session = await auth.api.getSession({ headers: await headers() })
+    if (session) await writeAuditLog({ actorId: session.user.id, action: "POST", resource: "patient", recordId: data.id, recordName: data.name, branch })
     return NextResponse.json({ success: true, data }, { status: 201 })
   } catch (error) {
     console.error("Unable to create standalone patient", error)

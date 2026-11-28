@@ -4,6 +4,7 @@ import { user } from "@/db/schema"
 import { and, asc, eq, ne } from "drizzle-orm"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
+import { writeAuditLog } from "../audit/write"
 
 const allowedRoles = new Set(["patient", "dentist", "admin"])
 
@@ -54,6 +55,8 @@ export async function PATCH(request: NextRequest) {
     if (!existingUser) return NextResponse.json({ error: "User not found" }, { status: 404 })
     return NextResponse.json({ user: existingUser })
   }
+
+  await writeAuditLog({ actorId: session.user.id, action: "PATCH", resource: "staff role", recordId: updatedUser.id, recordName: updatedUser.name, details: { role: updatedUser.role } })
 
   return NextResponse.json({ user: updatedUser })
 }
