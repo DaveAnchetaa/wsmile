@@ -60,6 +60,7 @@ type PatientRecord = {
   branch: string
   photo_url: string | null
   created_at: string
+  next_visit: string | null
 }
 
 function branchLabel(value: string) {
@@ -264,15 +265,16 @@ export default function PatientsPage() {
                   <TableHead>Birthdate</TableHead>
                   <TableHead>Sex</TableHead>
                   <TableHead>Branch</TableHead>
+                  <TableHead>Next visit</TableHead>
                   <TableHead>Added</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableSkeletonRows columns={7} rows={7} />
+                  <TableSkeletonRows columns={8} rows={7} />
                 ) : patients.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-28 text-center text-muted-foreground">
+                    <TableCell colSpan={8} className="h-28 text-center text-muted-foreground">
                       {search.trim() ? "No patients match your search." : "No patient records yet."}
                     </TableCell>
                   </TableRow>
@@ -316,6 +318,11 @@ export default function PatientsPage() {
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {branchLabel(patient.branch)}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {patient.next_visit
+                          ? format(new Date(patient.next_visit), "MMM d, yyyy · h:mm a")
+                          : "Not scheduled"}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
                         {format(new Date(patient.created_at), "MMM d, yyyy")}

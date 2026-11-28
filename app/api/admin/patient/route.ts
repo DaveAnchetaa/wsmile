@@ -48,14 +48,39 @@ export async function GET(request: NextRequest) {
 
     const { data, error, count } = await query
     if (error) throw error
-    const patients = await Promise.all((data ?? []).map(async ({ photo_path, ...patient }) => {
-      if (!photo_path) return { ...patient, photo_url: null }
-      const { data: signedPhoto, error: signedPhotoError } = await supabaseAdmin.storage
-        .from(PATIENT_PHOTO_BUCKET)
-        .createSignedUrl(photo_path, 60 * 60)
-      if (signedPhotoError) throw signedPhotoError
-      return { ...patient, photo_url: signedPhoto.signedUrl }
-    }))
+    const patientRows = data ?? []
+    const upcomingByPatient = new Map<string, string>()
+    if (patientRows.length) {
+      const { data: visits, error: visitsError } = await supabaseAdmin
+        .from("clinic_appointment")
+        .select("clinic_patient_id, appointment_date, status")
+        .in("clinic_patient_id", patientRows.map((patient) => patient.id))
+        .gte("appointment_date", new Date().toISOString())
+        .order("appointment_date", { ascending: true })
+      if (visitsError) throw visitsError
+      for (const visit of visits ?? []) {
+        if (["cancelled", "completed", "no_show"].includes(visit.status)) continue
+        if (!upcomingByPatient.has(visit.clinic_patient_id)) {
+          upcomingByPatient.set(visit.clinic_patient_id, visit.appointment_date)
+        }
+      }
+    }
+    const patients = []
+    for (const { photo_path, ...patient } of patientRows) {
+      const next_visit = upcomingByPatient.get(patient.id) ?? null
+      let photoUrl: string | null = null
+      if (photo_path) {
+        const { data: signedPhoto, error: signedPhotoError } = await supabaseAdmin.storage
+          .from(PATIENT_PHOTO_BUCKET)
+          .createSignedUrl(photo_path, 60 * 60)
+        if (signedPhotoError) {
+          console.error(`Unable to sign photo for patient ${patient.id}`, signedPhotoError)
+        } else {
+          photoUrl = signedPhoto.signedUrl
+        }
+      }
+      patients.push({ ...patient, photo_url: photoUrl, next_visit })
+    }
 
     return NextResponse.json({
       success: true,

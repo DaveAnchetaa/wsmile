@@ -14,6 +14,7 @@ import {
   Phone,
   UserRound,
   Pencil,
+  Trash2,
 } from "lucide-react"
 import { toast } from "sonner"
 import { AppSidebar } from "@/components/app-sidebar"
@@ -73,6 +74,7 @@ type PatientAppointment = {
 }
 
 const treatments = ["Checkup / Clean", "Consultation", "Orthodontics", "Surgery / Implant"]
+const appointmentStatusOptions = ["pending", "confirmed", "in_progress", "completed", "cancelled", "rescheduled", "no_show"]
 const appointmentTimes = Array.from({ length: 25 }, (_, index) => {
   const minutes = 7 * 60 + index * 30
   const hours = Math.floor(minutes / 60)
@@ -119,6 +121,9 @@ export default function StandalonePatientProfilePage() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
   const [isBooking, setIsBooking] = useState(false)
+  const [updatingAppointmentId, setUpdatingAppointmentId] = useState<string | null>(null)
+  const [appointmentToDelete, setAppointmentToDelete] = useState<PatientAppointment | null>(null)
+  const [isDeletingAppointment, setIsDeletingAppointment] = useState(false)
   const [appointmentDate, setAppointmentDate] = useState("")
   const [appointmentTime, setAppointmentTime] = useState("09:00")
   const [appointmentDentist, setAppointmentDentist] = useState("")
@@ -241,6 +246,47 @@ export default function StandalonePatientProfilePage() {
     }
   }
 
+  async function updateAppointmentStatus(appointmentId: string, status: string) {
+    if (updatingAppointmentId) return
+    setUpdatingAppointmentId(appointmentId)
+    try {
+      const response = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appointmentId, status }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.appointment) throw new Error(result.error || "Unable to update appointment status.")
+      setAppointments((current) => current.map((appointment) => appointment.id === appointmentId ? result.appointment : appointment))
+      toast.success("Appointment status updated.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update appointment status.")
+    } finally {
+      setUpdatingAppointmentId(null)
+    }
+  }
+
+  async function deleteAppointment() {
+    if (!appointmentToDelete || isDeletingAppointment) return
+    setIsDeletingAppointment(true)
+    try {
+      const response = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appointmentId: appointmentToDelete.id }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) throw new Error(result.error || "Unable to delete appointment.")
+      setAppointments((current) => current.filter((appointment) => appointment.id !== appointmentToDelete.id))
+      setAppointmentToDelete(null)
+      toast.success("Appointment deleted.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to delete appointment.")
+    } finally {
+      setIsDeletingAppointment(false)
+    }
+  }
+
   return (
     <SidebarProvider>
       <AppSidebar />
@@ -349,15 +395,22 @@ export default function StandalonePatientProfilePage() {
                       </div>)}
                       <div className="space-y-2">
                         <Label htmlFor="edit-patient-sex">Sex</Label>
-                        <select id="edit-patient-sex" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={editForm.sex} onChange={(event) => setEditForm((current) => ({ ...current, sex: event.target.value }))}>
-                          <option value="female">Female</option><option value="male">Male</option>
-                        </select>
+                        <Select value={editForm.sex} onValueChange={(sex) => setEditForm((current) => ({ ...current, sex }))}>
+                          <SelectTrigger id="edit-patient-sex" className="w-full"><SelectValue placeholder="Choose sex" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="female">Female</SelectItem>
+                            <SelectItem value="male">Male</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="edit-patient-branch">Clinic branch</Label>
-                        <select id="edit-patient-branch" className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={editForm.branch} onChange={(event) => setEditForm((current) => ({ ...current, branch: event.target.value }))}>
-                          {ADMIN_BRANCHES.map((branch) => <option key={branch.value} value={branch.value}>{branch.label}</option>)}
-                        </select>
+                        <Select value={editForm.branch} onValueChange={(branch) => setEditForm((current) => ({ ...current, branch }))}>
+                          <SelectTrigger id="edit-patient-branch" className="w-full"><SelectValue placeholder="Choose clinic branch" /></SelectTrigger>
+                          <SelectContent>
+                            {ADMIN_BRANCHES.map((branch) => <SelectItem key={branch.value} value={branch.value}>{branch.label}</SelectItem>)}
+                          </SelectContent>
+                        </Select>
                       </div>
                     </div>
                     <div className="space-y-2">
@@ -428,9 +481,21 @@ export default function StandalonePatientProfilePage() {
                               {appointment.dentist?.name ? `Dr. ${appointment.dentist.name}` : "Dentist not assigned"}
                             </p>
                           </div>
-                          <Badge variant="outline" className={`rounded-full ${statusClass[appointment.status] ?? ""}`}>
-                            {formatStatus(appointment.status)}
-                          </Badge>
+                          <div className="flex items-center gap-2">
+                            <Select value={appointment.status} onValueChange={(status) => void updateAppointmentStatus(appointment.id, status)} disabled={updatingAppointmentId !== null}>
+                              <SelectTrigger className={`h-8 w-40 rounded-full ${statusClass[appointment.status] ?? ""}`} aria-label={`Update status for ${appointment.treatment || "appointment"}`}>
+                                <SelectValue>{formatStatus(appointment.status)}</SelectValue>
+                              </SelectTrigger>
+                              <SelectContent>
+                                {appointmentStatusOptions.map((status) => (
+                                  <SelectItem key={status} value={status}>{formatStatus(status)}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={`Delete ${appointment.treatment || "appointment"}`} onClick={() => setAppointmentToDelete(appointment)}>
+                              <Trash2 className="size-4 text-destructive" />
+                            </Button>
+                          </div>
                         </div>
                         <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 border-t border-border pt-3 text-xs text-muted-foreground">
                           <span className="inline-flex items-center gap-1.5">
@@ -454,6 +519,23 @@ export default function StandalonePatientProfilePage() {
                     ))}
                   </div>
                 </Card>
+
+                <Dialog open={appointmentToDelete !== null} onOpenChange={(open) => { if (!open && !isDeletingAppointment) setAppointmentToDelete(null) }}>
+                  <DialogContent>
+                    <DialogHeader>
+                      <DialogTitle>Delete appointment?</DialogTitle>
+                      <DialogDescription>
+                        This will permanently delete {appointmentToDelete?.treatment || "this appointment"} from this patient’s schedule.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <DialogFooter>
+                      <Button type="button" variant="outline" onClick={() => setAppointmentToDelete(null)} disabled={isDeletingAppointment}>Cancel</Button>
+                      <Button type="button" variant="destructive" onClick={() => void deleteAppointment()} disabled={isDeletingAppointment}>
+                        {isDeletingAppointment ? "Deleting…" : "Delete appointment"}
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
 
                 <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
                   <div className="border-b border-border px-5 py-5 sm:px-7">

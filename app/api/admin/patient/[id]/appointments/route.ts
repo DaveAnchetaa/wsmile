@@ -4,6 +4,7 @@ import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../../access"
 
 const branches = new Set(["sm", "gateway"])
+const appointmentStatuses = new Set(["pending", "confirmed", "in_progress", "completed", "cancelled", "rescheduled", "no_show"])
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -70,5 +71,59 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   } catch (error) {
     console.error("Unable to create patient appointment", error)
     return NextResponse.json({ success: false, error: "Unable to schedule appointment." }, { status: 500 })
+  }
+}
+
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const access = await requirePatientAdmin()
+    if ("denied" in access) return access.denied
+    const { id } = await params
+    const body = await request.json().catch(() => null) as { appointmentId?: unknown; status?: unknown } | null
+    const appointmentId = typeof body?.appointmentId === "string" ? body.appointmentId : ""
+    const status = typeof body?.status === "string" ? body.status : ""
+    if (!appointmentId || !appointmentStatuses.has(status)) {
+      return NextResponse.json({ success: false, error: "Choose a valid appointment status." }, { status: 400 })
+    }
+    const { data, error } = await supabaseAdmin.from("clinic_appointment")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", appointmentId)
+      .eq("clinic_patient_id", id)
+      .select("id, dentist_id, appointment_date, treatment, status, priority, branch")
+      .maybeSingle()
+    if (error) throw error
+    if (!data) return NextResponse.json({ success: false, error: "Appointment not found." }, { status: 404 })
+    const { data: dentist, error: dentistError } = await supabaseAdmin.from("user")
+      .select("id, name").eq("id", data.dentist_id).maybeSingle()
+    if (dentistError) throw dentistError
+    return NextResponse.json({ success: true, appointment: { ...data, dentist: dentist ?? null } })
+  } catch (error) {
+    console.error("Unable to update patient appointment status", error)
+    return NextResponse.json({ success: false, error: "Unable to update appointment status." }, { status: 500 })
+  }
+}
+
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  try {
+    const access = await requirePatientAdmin()
+    if ("denied" in access) return access.denied
+    const { id } = await params
+    const body = await request.json().catch(() => null) as { appointmentId?: unknown } | null
+    const appointmentId = typeof body?.appointmentId === "string" ? body.appointmentId : ""
+    if (!appointmentId) {
+      return NextResponse.json({ success: false, error: "Choose an appointment to delete." }, { status: 400 })
+    }
+    const { data, error } = await supabaseAdmin.from("clinic_appointment")
+      .delete()
+      .eq("id", appointmentId)
+      .eq("clinic_patient_id", id)
+      .select("id")
+      .maybeSingle()
+    if (error) throw error
+    if (!data) return NextResponse.json({ success: false, error: "Appointment not found." }, { status: 404 })
+    return NextResponse.json({ success: true })
+  } catch (error) {
+    console.error("Unable to delete patient appointment", error)
+    return NextResponse.json({ success: false, error: "Unable to delete appointment." }, { status: 500 })
   }
 }
