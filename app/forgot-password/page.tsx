@@ -48,8 +48,8 @@ export default function ForgotPasswordPage() {
             <label htmlFor="email" className="mb-2 block text-sm font-medium text-gray-800">Email address</label>
             <Input id="email" type="email" autoComplete="email" required maxLength={320} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" className="h-12 rounded-xl bg-gray-50" />
           </div>
-          {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-          <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-red-600 text-white hover:bg-red-700">{loading ? <><Loader2 className="mr-2 size-4 animate-spin" />Sending…</> : "Send reset link"}</Button>
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/80">{loading ? <><Loader2 className="mr-2 size-4 animate-spin" />Sending…</> : "Send reset link"}</Button>
         </form>
       </>}
     </section>

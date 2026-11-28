@@ -51,7 +51,7 @@ export default function TwoFactorAuth() {
                 <Button
                     type="submit"
                     disabled={!isComplete || isLoading}
-                    className="mt-8 w-full rounded-lg bg-red-500 hover:bg-red-600 disabled:opacity-60 py-3.5 text-white font-semibold text-[15px]"
+                    className="mt-8 w-full rounded-lg bg-primary hover:bg-primary/80 disabled:opacity-60 py-3.5 text-primary-foreground font-semibold text-[15px]"
                 >
                     {isLoading ? <Loader2 className="animate-spin w-4 h-2"/> : <span>Verify &amp; Continue</span>}
                 </Button>

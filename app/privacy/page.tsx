@@ -7,7 +7,7 @@ export const metadata = {
 
 export default function PrivacyPage() {
   return <main className="mx-auto min-h-screen max-w-3xl px-6 py-12 text-gray-800">
-    <Link href="/" className="text-sm font-medium text-red-700 hover:underline">← Back to White Smile</Link>
+    <Link href="/" className="text-sm font-medium text-primary hover:underline">← Back to White Smile</Link>
     <h1 className="mt-8 text-3xl font-semibold tracking-tight text-gray-950">Privacy Notice</h1>
     <p className="mt-2 text-sm text-gray-500">White Smile Dental Clinic · Effective October 6, 2026</p>
     <p className="mt-6 leading-7">This notice explains how White Smile Dental Clinic collects and uses personal information in this application. Dental and medical details are sensitive personal information under the Philippine Data Privacy Act of 2012 (Republic Act No. 10173). We handle them for legitimate clinic operations and your care, with access limited to people who need them for those purposes.</p>

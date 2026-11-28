@@ -47,11 +47,11 @@ export default function ResetPasswordPage() {
         <div className="mt-8 flex size-12 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><ShieldCheck className="size-6" /></div>
         <h1 className="mt-5 text-2xl font-semibold tracking-tight text-gray-950">Password updated</h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">Your password has been reset. Other active sessions have been signed out.</p>
-        <Link href="/" className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700">Continue to sign in</Link>
+        <Link href="/" className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/80">Continue to sign in</Link>
       </> : !token ? <>
         <h1 className="mt-8 text-2xl font-semibold tracking-tight text-gray-950">Reset link unavailable</h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">This link is missing or invalid. Request a fresh reset link to continue.</p>
-        <Link href="/forgot-password" className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-xl bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700">Request another link</Link>
+        <Link href="/forgot-password" className="mt-7 inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/80">Request another link</Link>
       </> : <>
         <h1 className="mt-8 text-2xl font-semibold tracking-tight text-gray-950">Choose a new password</h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">Use at least 8 characters. This link can only be used once.</p>
@@ -64,8 +64,8 @@ export default function ResetPasswordPage() {
             <label htmlFor="confirm-password" className="mb-2 block text-sm font-medium text-gray-800">Confirm new password</label>
             <Input id="confirm-password" type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} placeholder="Re-enter your new password" className="h-12 rounded-xl bg-gray-50" />
           </div>
-          {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
-          <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-red-600 text-white hover:bg-red-700">{loading ? <><Loader2 className="mr-2 size-4 animate-spin" />Updating…</> : "Reset password"}</Button>
+          {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
+          <Button type="submit" disabled={loading} className="h-12 w-full rounded-xl bg-primary text-primary-foreground hover:bg-primary/80">{loading ? <><Loader2 className="mr-2 size-4 animate-spin" />Updating…</> : "Reset password"}</Button>
         </form>
       </>}
     </section>

@@ -13,7 +13,7 @@ import { UseAuthStore } from "@/app/state/use-auth-store"
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover"
 import { Calendar } from "../ui/calendar"
 
-const lightThemeClasses = "[--background:#ffffff] [--foreground:#171717] [--card:#ffffff] [--card-foreground:#171717] [--popover:#ffffff] [--popover-foreground:#171717] [--primary:#a83d48] [--primary-foreground:#ffffff] [--secondary:#f4f4f5] [--secondary-foreground:#27272a] [--muted:#f4f4f5] [--muted-foreground:#71717a] [--accent:#f4f4f5] [--accent-foreground:#27272a] [--border:#e4e4e7] [--input:#e4e4e7] [--ring:#a83d48]"
+const lightThemeClasses = "[--background:#ffffff] [--foreground:#171717] [--card:#ffffff] [--card-foreground:#171717] [--popover:#ffffff] [--popover-foreground:#171717] [--primary:oklch(0.43_0.14_15)] [--primary-foreground:oklch(0.985_0_0)] [--secondary:#f4f4f5] [--secondary-foreground:#27272a] [--muted:#f4f4f5] [--muted-foreground:#71717a] [--accent:oklch(0.96_0.025_15)] [--accent-foreground:oklch(0.36_0.13_15)] [--destructive:oklch(0.43_0.14_15)] [--border:#e4e4e7] [--input:#e4e4e7] [--ring:oklch(0.52_0.14_15)]"
 
 export function SignupForm({
   className,
@@ -52,11 +52,11 @@ export function SignupForm({
             priority
             className="object-fill"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-red-950/80 via-black/20 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-black/20 to-transparent" />
 
           <div className="absolute bottom-10 left-10 right-10">
             <span className="text-2xl font-bold tracking-wide text-white">
-              White<span className="text-red-500">Smile</span>
+              White<span className="text-primary">Smile</span>
             </span>
             <p className="text-white/80 text-sm mt-2 max-w-xs">
               Create your account and bring modern, effortless practice
@@ -93,7 +93,7 @@ export function SignupForm({
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="h-12 rounded-xl border border-gray-200 bg-white px-4 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
+                  className="h-12 rounded-xl border border-gray-200 bg-white px-4 text-gray-900 placeholder:text-gray-400 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
                 />
               </div>
 
@@ -144,7 +144,7 @@ export function SignupForm({
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="h-12 rounded-xl border border-gray-200 bg-white px-4 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
+                className="h-12 rounded-xl border border-gray-200 bg-white px-4 text-gray-900 placeholder:text-gray-400 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
               />
             </div>
 
@@ -165,14 +165,14 @@ export function SignupForm({
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="h-12 rounded-xl border border-gray-200 bg-white px-4 pr-11 text-gray-900 placeholder:text-gray-400 focus-visible:border-red-400 focus-visible:ring-2 focus-visible:ring-red-100"
+                  className="h-12 rounded-xl border border-gray-200 bg-white px-4 pr-11 text-gray-900 placeholder:text-gray-400 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 rounded text-gray-400 hover:text-gray-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
                 >
                   {showPassword ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
                 </button>
@@ -180,19 +180,19 @@ export function SignupForm({
             </div>
 
             <label className="flex items-start gap-3 text-sm leading-5 text-gray-600">
-              <input type="checkbox" checked={privacyNoticeAccepted} onChange={(event) => setPrivacyNoticeAccepted(event.target.checked)} required className="mt-1 size-4 accent-red-600" />
-              <span>I have read the <Link href="/privacy" className="font-medium text-red-700 underline">Privacy Notice</Link> and understand how White Smile handles my personal and dental health information.</span>
+              <input type="checkbox" checked={privacyNoticeAccepted} onChange={(event) => setPrivacyNoticeAccepted(event.target.checked)} required className="mt-1 size-4 accent-primary" />
+              <span>I have read the <Link href="/privacy" className="font-medium text-primary underline">Privacy Notice</Link> and understand how White Smile handles my personal and dental health information.</span>
             </label>
 
             <label className="flex items-start gap-3 text-sm leading-5 text-gray-600">
-              <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required className="mt-1 size-4 accent-red-600" />
-              <span>I have read and agree to the <Link href="/terms" className="font-medium text-red-700 underline">Terms &amp; Conditions</Link>.</span>
+              <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required className="mt-1 size-4 accent-primary" />
+              <span>I have read and agree to the <Link href="/terms" className="font-medium text-primary underline">Terms &amp; Conditions</Link>.</span>
             </label>
 
             <Button
               type="submit"
               disabled={busy || !birthdate || !privacyNoticeAccepted || !termsAccepted}
-              className="w-full h-12 rounded-xl bg-red-600 hover:bg-red-700 text-white font-medium mt-1"
+              className="w-full h-12 rounded-xl bg-primary hover:bg-primary/80 text-primary-foreground font-medium mt-1"
             >
               {isAuthenticating ? <Loader2Icon className="animate-spin" /> : "Sign up"}
             </Button>
@@ -221,7 +221,7 @@ export function SignupForm({
 
             <p className="text-center text-sm text-gray-600 mt-1">
               Already have an account?{" "}
-              <Link href="/" className="font-medium text-red-600 hover:text-red-700">
+              <Link href="/" className="font-medium text-primary hover:text-primary/80">
                 Sign in
               </Link>
             </p>
