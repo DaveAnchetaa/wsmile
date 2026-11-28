@@ -67,6 +67,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       created_by: access.userId,
     }).select("id, dentist_id, appointment_date, treatment, status, priority, branch").single()
     if (error) throw error
+    const { error: invoiceError } = await supabaseAdmin.from("clinic_billing").insert({
+      id: `invoice-${randomUUID()}`,
+      appointment_id: data.id,
+      bill: null,
+      status: "pending",
+      payment_method: "unpaid",
+    })
+    if (invoiceError) {
+      const { error: rollbackError } = await supabaseAdmin.from("clinic_appointment").delete().eq("id", data.id)
+      if (rollbackError) console.error("Unable to roll back appointment after invoice creation failed", rollbackError)
+      throw invoiceError
+    }
     return NextResponse.json({ success: true, appointment: { ...data, dentist } }, { status: 201 })
   } catch (error) {
     console.error("Unable to create patient appointment", error)

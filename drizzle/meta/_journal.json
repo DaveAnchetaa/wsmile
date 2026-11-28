@@ -64,6 +64,13 @@
       "when": 1795891200000,
       "tag": "0008_clinic-appointments",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1795894800000,
+      "tag": "0009_clinic-billing",
+      "breakpoints": true
     }
   ]
 }

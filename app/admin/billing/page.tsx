@@ -6,11 +6,12 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import {
   Dialog,
   DialogContent,
@@ -45,6 +46,7 @@ import {
   Landmark,
   Smartphone,
   AlertTriangle,
+  Plus,
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { format } from "date-fns"
@@ -53,9 +55,27 @@ import { useInitials } from "@/hooks/use-initials"
 import type { FormEvent } from "react"
 import { formatStatus } from "@/lib/utils"
 import { toast } from "sonner"
-import { mockBillingRecords, type MockBillingRecord } from "@/app/lib/admin-mock-data"
 
 const tabs = ["All Invoices", "Paid", "Pending", "Overdue"]
+type BillingRecord = {
+  id: string
+  appointment_id: string
+  clinic_patient_id: string
+  bill: number | null
+  status: string
+  payment_method: string
+  created_at: string
+  updated_at: string
+  patient: { name: string; email: string | null; image: string | null }
+  appointment: { treatment: string; appointment_date: string }
+}
+type UnbilledAppointment = {
+  id: string
+  treatment: string
+  appointment_date: string
+  branch: string
+  patient: { id: string; name: string }
+}
 const paymentMethodOptions = [
   { value: "unpaid", label: "Not recorded" },
   { value: "cash", label: "Cash" },
@@ -83,18 +103,43 @@ function paymentMethodLabel(value: string | null | undefined) {
   return paymentMethodOptions.find((option) => option.value === normalized)?.label ?? "Other"
 }
 
+function invoiceLabel(id: string) {
+  const compactId = id.replace(/^invoice-/i, "").replace(/[^a-z0-9]/gi, "").slice(0, 10)
+  return `INV-${compactId.toUpperCase()}`
+}
+
 export default function BillingPage() {
   const [activeTab, setActiveTab] = useState("All Invoices")
   const [invoiceSearch, setInvoiceSearch] = useState("")
-  const [billingRecords, setBillingRecords] = useState<MockBillingRecord[]>(() =>
-    mockBillingRecords.map((record) => ({ ...record })),
-  )
+  const [billingRecords, setBillingRecords] = useState<BillingRecord[]>([])
+  const [unbilledAppointments, setUnbilledAppointments] = useState<UnbilledAppointment[]>([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSaving, setIsSaving] = useState(false)
   const getIntial = useInitials()
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null)
   const [editAmount, setEditAmount] = useState("")
   const [editStatus, setEditStatus] = useState("pending")
   const [editPaymentMethod, setEditPaymentMethod] = useState("unpaid")
-  const isSaving = false
+  const [createDialogOpen, setCreateDialogOpen] = useState(false)
+  const [newAppointmentId, setNewAppointmentId] = useState("")
+  const [newAmount, setNewAmount] = useState("")
+
+  useEffect(() => {
+    let active = true
+    fetch("/api/admin/billing", { cache: "no-store" })
+      .then(async (response) => {
+        const result = await response.json()
+        if (!response.ok || !Array.isArray(result.data)) throw new Error(result.error || "Unable to load billing records.")
+        if (!active) return
+        setBillingRecords(result.data)
+        setUnbilledAppointments(result.unbilledAppointments ?? [])
+      })
+      .catch((error) => {
+        if (active) toast.error(error instanceof Error ? error.message : "Unable to load billing records.")
+      })
+      .finally(() => { if (active) setIsLoading(false) })
+    return () => { active = false }
+  }, [])
 
   const currency = new Intl.NumberFormat("en-US", {
     style: "currency",
@@ -118,14 +163,14 @@ export default function BillingPage() {
 
   const editingInvoice = billingRecords.find((invoice) => invoice.id === editingInvoiceId)
 
-  const openEditInvoice = (invoice: MockBillingRecord) => {
+  const openEditInvoice = (invoice: BillingRecord) => {
     setEditingInvoiceId(invoice.id)
     setEditAmount(invoice.bill === null ? "" : String(invoice.bill))
     setEditStatus(invoice.status?.toLowerCase() || "pending")
     setEditPaymentMethod(normalizePaymentMethod(invoice.payment_method))
   }
 
-  const saveInvoice = (event: FormEvent<HTMLFormElement>) => {
+  const saveInvoice = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!editingInvoiceId) return
     if (editStatus === "paid" && !editAmount.trim()) {
@@ -137,19 +182,48 @@ export default function BillingPage() {
       return
     }
 
-    setBillingRecords((current) => current.map((invoice) =>
-      invoice.id === editingInvoiceId
-        ? {
-          ...invoice,
-          bill: editAmount.trim() ? Number(editAmount) : null,
-          status: editStatus,
-          payment_method: editPaymentMethod,
-          updated_at: new Date().toISOString(),
-        }
-        : invoice,
-    ))
-    setEditingInvoiceId(null)
-    toast.success("Demo invoice updated. Changes are not saved.")
+    setIsSaving(true)
+    try {
+      const response = await fetch(`/api/admin/billing/${encodeURIComponent(editingInvoiceId)}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bill: editAmount.trim() ? Number(editAmount) : null, status: editStatus, payment_method: editPaymentMethod }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.data) throw new Error(result.error || "Unable to update invoice.")
+      setBillingRecords((current) => current.map((invoice) => invoice.id === editingInvoiceId ? result.data : invoice))
+      setEditingInvoiceId(null)
+      toast.success("Invoice updated.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update invoice.")
+    } finally {
+      setIsSaving(false)
+    }
+  }
+
+  const createInvoice = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!newAppointmentId || isSaving) return
+    setIsSaving(true)
+    try {
+      const response = await fetch("/api/admin/billing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ appointmentId: newAppointmentId, bill: newAmount.trim() ? Number(newAmount) : null }),
+      })
+      const result = await response.json()
+      if (!response.ok || !result.data) throw new Error(result.error || "Unable to create invoice.")
+      setBillingRecords((current) => [result.data, ...current])
+      setUnbilledAppointments((current) => current.filter((appointment) => appointment.id !== newAppointmentId))
+      setCreateDialogOpen(false)
+      setNewAppointmentId("")
+      setNewAmount("")
+      toast.success("Invoice created.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to create invoice.")
+    } finally {
+      setIsSaving(false)
+    }
   }
 
   const paymentMethodTotals = billingRecords.reduce<Record<string, number>>((totals, invoice) => {
@@ -205,10 +279,19 @@ export default function BillingPage() {
     },
   ]
 
-  const normalizedInvoiceSearch = invoiceSearch.trim().toLowerCase().replace(/^#/, "")
-  const searchedBilling = billingRecords.filter((invoice) =>
-    invoice.id.toLowerCase().replace(/^#/, "").includes(normalizedInvoiceSearch)
-  )
+  const normalizedInvoiceSearch = invoiceSearch.trim().toLowerCase()
+    .replace(/^#?inv(?:oice)?[-\s]*/, "")
+    .replace(/[^a-z0-9]/g, "")
+  const searchedBilling = billingRecords.filter((invoice) => {
+    if (!normalizedInvoiceSearch) return true
+    const searchableFields = [
+      invoice.id,
+      invoiceLabel(invoice.id),
+      invoice.patient.name,
+      invoice.appointment.treatment,
+    ].map((value) => value.toLowerCase().replace(/[^a-z0-9]/g, ""))
+    return searchableFields.some((value) => value.includes(normalizedInvoiceSearch))
+  })
   const filteredBilling = searchedBilling.filter((invoice) => {
     const status = invoice.status?.toLowerCase()
     if (activeTab === "Paid") return status === "paid"
@@ -226,7 +309,7 @@ export default function BillingPage() {
     const rows = [
       ["Invoice ID", "Patient", "Treatment", "Date", "Amount", "Status", "Payment Method"],
       ...filteredBilling.map((invoice) => [
-        `#${invoice.id.replace(/^#/, "")}`,
+        invoiceLabel(invoice.id),
         invoice.patient.name,
         invoice.appointment.treatment,
         format(new Date(invoice.appointment.appointment_date), "MMMM dd, yyyy hh:mm a"),
@@ -264,11 +347,16 @@ export default function BillingPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Finance</p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Billing</h1>
-              <p className="mt-1 text-sm text-muted-foreground">Demo invoices and payments. Changes are not saved.</p>
+              <p className="mt-1 text-sm text-muted-foreground">Manage invoices and recorded payments.</p>
             </div>
-            <Button variant="outline" className="border-border bg-card font-medium" onClick={exportBilling}>
-              <Download className="size-4" /> Export invoices
-            </Button>
+            <div className="flex gap-2">
+              <Button onClick={() => setCreateDialogOpen(true)} disabled={unbilledAppointments.length === 0}>
+                <Plus className="size-4" /> New invoice
+              </Button>
+              <Button variant="outline" className="border-border bg-card font-medium" onClick={exportBilling}>
+                <Download className="size-4" /> Export invoices
+              </Button>
+            </div>
           </div>
 
           {/* Summary stat cards */}
@@ -289,7 +377,7 @@ export default function BillingPage() {
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border px-5 py-4 lg:px-6">
               <div>
                 <h2 className="font-semibold text-foreground">Invoices</h2>
-                <p className="mt-0.5 text-xs text-muted-foreground">Sample invoices and payment status · not saved</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">Invoices linked to clinic appointments</p>
               </div>
               <div className="flex items-center gap-1 rounded-lg bg-muted p-1">
                 {tabs.map((tab) => (
@@ -316,8 +404,8 @@ export default function BillingPage() {
                     autoComplete="off"
                     value={invoiceSearch}
                     onChange={(event) => setInvoiceSearch(event.target.value)}
-                    placeholder="Search invoice ID..."
-                    aria-label="Search by invoice ID"
+                    placeholder="Search invoice, patient, or treatment..."
+                    aria-label="Search invoices by ID, patient, or treatment"
                     className="w-full border-border bg-card pl-9 sm:w-48"
                   />
                 </div>
@@ -338,7 +426,9 @@ export default function BillingPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredBilling.length === 0 ?
+                {isLoading ? (
+                  <TableRow><TableCell colSpan={8} className="py-10 text-center text-muted-foreground">Loading invoices…</TableCell></TableRow>
+                ) : filteredBilling.length === 0 ?
                     <TableRow>
                       <TableCell colSpan={8} className="py-10 text-center text-muted-foreground">
                         No invoices match your search.
@@ -346,7 +436,7 @@ export default function BillingPage() {
                     </TableRow>
                     : filteredBilling.map((inv) => (
                       <TableRow key={inv.id}>
-                        <TableCell className="font-medium text-foreground uppercase">#{inv.id}</TableCell>
+                        <TableCell className="font-medium text-foreground">{invoiceLabel(inv.id)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-3">
                             <Avatar className="size-9">
@@ -438,11 +528,47 @@ export default function BillingPage() {
           </Card>
         </main>
 
+        <Dialog open={createDialogOpen} onOpenChange={setCreateDialogOpen}>
+          <DialogContent className="max-h-[90dvh] w-[calc(100%-2rem)] min-w-0 overflow-y-auto sm:max-w-lg">
+            <form onSubmit={createInvoice} autoComplete="off" className="min-w-0 space-y-2">
+              <DialogHeader>
+                <DialogTitle>Create invoice</DialogTitle>
+                <DialogDescription>Choose an appointment that does not have an invoice yet.</DialogDescription>
+              </DialogHeader>
+              <div className="mt-5 grid min-w-0 gap-5">
+                <div className="min-w-0 space-y-2">
+                  <Label htmlFor="new-invoice-appointment">Appointment</Label>
+                  <Select value={newAppointmentId} onValueChange={setNewAppointmentId} required>
+                    <SelectTrigger id="new-invoice-appointment" className="w-full min-w-0"><SelectValue placeholder="Select an appointment" /></SelectTrigger>
+                    <SelectContent position="popper" className="w-[var(--radix-select-trigger-width)] max-w-[calc(100vw-3rem)]">
+                      {unbilledAppointments.map((appointment) => (
+                        <SelectItem key={appointment.id} value={appointment.id}>
+                          <span className="block max-w-full truncate">
+                            {appointment.patient.name} · {appointment.treatment} · {format(new Date(appointment.appointment_date), "MMM d, yyyy h:mm a")}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="min-w-0 space-y-2">
+                  <Label htmlFor="new-invoice-amount">Amount (PHP)</Label>
+                  <Input id="new-invoice-amount" type="number" min="0" step="0.01" value={newAmount} onChange={(event) => setNewAmount(event.target.value)} className="w-full min-w-0" placeholder="Enter amount or leave blank" />
+                </div>
+              </div>
+              <DialogFooter className="mt-6 flex-wrap">
+                <Button type="button" variant="outline" onClick={() => setCreateDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+                <Button type="submit" disabled={isSaving || !newAppointmentId}>{isSaving ? "Creating…" : "Create invoice"}</Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
+
         <Dialog open={Boolean(editingInvoice)} onOpenChange={(open) => !open && setEditingInvoiceId(null)}>
           <DialogContent>
             <form onSubmit={saveInvoice} autoComplete="off">
               <DialogHeader>
-                <DialogTitle>Edit Invoice #{editingInvoice?.id}</DialogTitle>
+                <DialogTitle>Edit Invoice {editingInvoice ? invoiceLabel(editingInvoice.id) : ""}</DialogTitle>
                 <DialogDescription>Update the invoice amount, status, and payment method.</DialogDescription>
               </DialogHeader>
               <div className="mt-5 grid gap-4">

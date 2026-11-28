@@ -1,5 +1,5 @@
 import { relations, sql } from "drizzle-orm";
-import { pgTable, text, timestamp, boolean, index, date, integer, unique, check } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, index, date, integer, unique, check, numeric } from "drizzle-orm/pg-core";
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -113,6 +113,16 @@ export const clinicAppointment = pgTable("clinic_appointment", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }, (table) => [index("clinic_appointment_patient_date_idx").on(table.clinicPatientId, table.appointmentDate), index("clinic_appointment_dentist_date_idx").on(table.dentistId, table.appointmentDate)]);
+
+export const clinicBilling = pgTable("clinic_billing", {
+  id: text("id").primaryKey(),
+  appointmentId: text("appointment_id").notNull().unique().references(() => clinicAppointment.id, { onDelete: "cascade" }),
+  bill: numeric("bill", { precision: 12, scale: 2 }),
+  status: text("status").notNull().default("pending"),
+  paymentMethod: text("payment_method").notNull().default("unpaid"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [index("clinic_billing_status_idx").on(table.status)]);
 
 export const passwordResetRequest = pgTable(
   "password_reset_request",
