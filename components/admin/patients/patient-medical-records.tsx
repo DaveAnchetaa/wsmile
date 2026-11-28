@@ -137,8 +137,8 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
   }
 
   return (
-    <div className="grid items-start gap-5 xl:grid-cols-2">
-      <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
+    <div className="grid items-stretch gap-5 xl:grid-cols-2">
+      <Card className="h-full gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
         <div className="border-b border-border px-5 py-5 sm:px-6">
           <div className="flex items-center gap-2"><AlertTriangle className="size-4 text-amber-600" /><h2 className="text-lg font-semibold">Medical alerts</h2></div>
           <p className="mt-1 text-sm text-muted-foreground">Record allergies, conditions, and other care alerts.</p>
@@ -183,7 +183,7 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
         </div>
       </Card>
 
-      <Card className="gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
+      <Card className="h-full gap-0 overflow-hidden rounded-lg border-border bg-card p-0 shadow-sm">
         <div className="border-b border-border px-5 py-5 sm:px-6">
           <h2 className="text-lg font-semibold">X-ray images</h2>
           <p className="mt-1 text-sm text-muted-foreground">Upload and manage this patient’s X-rays.</p>
