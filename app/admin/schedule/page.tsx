@@ -358,41 +358,27 @@ export default function SchedulePage() {
                     {weekDays.map((date) => {
                       const dateKey = format(date, "yyyy-MM-dd")
                       const appointments = appointmentsForSlot(date, timeIndex)
-                      const firstAppointment = appointments[0]
-                      const style = firstAppointment ? treatmentStyles[firstAppointment.type] : null
-                      const treatments = [...new Set(appointments.map((appt) => appt.treatment))]
-                      const treatmentSummary = treatments.length > 1
-                        ? `${treatments[0]} + ${treatments.length - 1} more`
-                        : treatments[0]
 
                       return (
                         <div
                           key={dateKey}
                           className={cn(
-                            "border-l p-1.5 min-h-16",
+                            "flex min-h-16 min-w-0 flex-col gap-1.5 border-l p-1.5",
                             isSameDay(date, selectedDate) && "bg-primary/5"
                           )}
                         >
-                          {firstAppointment && style && (
+                          {appointments.map((appt) => (
                             <button
+                              key={appt.id}
                               type="button"
-                              onClick={() => setSelectedSlot({ date, time, appointments })}
-                              className={cn(
-                                "w-full h-full text-left rounded-md border-l-4 px-2.5 py-1.5 hover:brightness-95 transition-all",
-                                style.bg,
-                                style.border
-                              )}
+                              onClick={() => setSelectedSlot({ date, time: appt.scheduledTime, appointments: [appt] })}
+                              className={cn("w-full min-w-0 rounded-md border-l-4 px-2 py-1.5 text-left transition-colors hover:brightness-95", treatmentStyles[appt.type].bg, treatmentStyles[appt.type].border)}
+                              title={`${appt.scheduledTime} · ${appt.patient} · ${appt.treatment}`}
                             >
-                              <p className={cn("text-xs font-semibold", style.text)}>
-                                {appointments.length} {appointments.length === 1 ? "Appointment" : "Appointments"}
-                              </p>
-                              {treatmentSummary && (
-                                <p className={cn("mt-0.5 truncate text-[11px] capitalize", style.sub)} title={treatments.join(", ")}>
-                                  {treatmentSummary}
-                                </p>
-                              )}
+                              <p className={cn("truncate text-[11px] font-semibold leading-4", treatmentStyles[appt.type].text)}>{appt.scheduledTime} · {appt.patient}</p>
+                              <p className={cn("truncate text-[10px] leading-4", treatmentStyles[appt.type].sub)}>{appt.treatment}</p>
                             </button>
-                          )}
+                          ))}
                         </div>
                       )
                     })}
