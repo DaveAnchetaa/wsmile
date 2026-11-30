@@ -15,7 +15,7 @@ import { Search } from "lucide-react"
 import { toast } from "sonner"
 
 type User = { id: string; name: string; email: string; role: string | null; createdAt: string }
-const roles = ["patient", "dentist", "admin"]
+const roles = ["dentist", "admin"]
 const roleLabels: Record<string, string> = { patient: "Patient", dentist: "Dentist", admin: "Admin" }
 function initials(name: string) {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "U"
@@ -35,7 +35,7 @@ export function AdminUsers() {
         const result = await response.json()
         if (!response.ok) throw new Error(result.error || "Unable to load users")
         setUsers(result.users)
-        setDraftRoles(Object.fromEntries(result.users.map((user: User) => [user.id, user.role ?? "patient"])))
+        setDraftRoles(Object.fromEntries(result.users.map((user: User) => [user.id, user.role ?? ""])))
       })
       .catch((error) => toast.error(error instanceof Error ? error.message : "Unable to load users"))
       .finally(() => setLoading(false))
@@ -44,14 +44,16 @@ export function AdminUsers() {
   const filteredUsers = useMemo(() => {
     const query = search.trim().toLowerCase()
     return users.filter((user) => {
-      const role = user.role ?? "patient"
+      const role = user.role ?? "pending approval"
       const matchesSearch = !query || `${user.name} ${user.email} ${role}`.toLowerCase().includes(query)
-      return matchesSearch && (roleFilter === "all" || role === roleFilter)
+      const matchesRole = roleFilter === "all" || (roleFilter === "pending" ? !user.role : user.role === roleFilter)
+      return matchesSearch && matchesRole
     })
   }, [roleFilter, search, users])
 
   async function saveRole(user: User) {
-    const role = draftRoles[user.id] ?? "patient"
+    const role = draftRoles[user.id] ?? user.role ?? ""
+    if (!roles.includes(role)) return
     setSavingId(user.id)
     try {
       const response = await fetch("/api/admin/users", {
@@ -62,7 +64,7 @@ export function AdminUsers() {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "Unable to update role")
       setUsers((current) => current.map((item) => item.id === user.id ? result.user : item))
-      setDraftRoles((current) => ({ ...current, [user.id]: result.user.role ?? "patient" }))
+      setDraftRoles((current) => ({ ...current, [user.id]: result.user.role ?? "" }))
       toast.success(`${user.name}'s role is now ${roleLabels[role]}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to update role")
@@ -96,27 +98,27 @@ export function AdminUsers() {
                 <div className="relative sm:w-64"><Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" /><Input aria-label="Search users" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name or email" className="pl-9" /></div>
                 <Select value={roleFilter} onValueChange={setRoleFilter}>
                   <SelectTrigger aria-label="Filter by role" className="sm:w-36"><SelectValue /></SelectTrigger>
-                  <SelectContent><SelectItem value="all">All roles</SelectItem>{roles.map((role) => <SelectItem key={role} value={role}>{roleLabels[role]}</SelectItem>)}</SelectContent>
+                  <SelectContent><SelectItem value="all">All accounts</SelectItem><SelectItem value="pending">Awaiting approval</SelectItem>{roles.map((role) => <SelectItem key={role} value={role}>{roleLabels[role]}</SelectItem>)}</SelectContent>
                 </Select>
               </div>
             </div>
             <Table>
-              <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30"><TableHead className="h-11 pl-5">Account</TableHead><TableHead className="h-11">Current role</TableHead><TableHead className="h-11">Change role</TableHead><TableHead className="h-11 pr-5 text-right"> </TableHead></TableRow></TableHeader>
+              <TableHeader><TableRow className="bg-muted/30 hover:bg-muted/30"><TableHead className="h-11 pl-5">Account</TableHead><TableHead className="h-11">Approval status / role</TableHead><TableHead className="h-11">Assign role</TableHead><TableHead className="h-11 pr-5 text-right"> </TableHead></TableRow></TableHeader>
               <TableBody>
                 {loading ? <TableRow><TableCell colSpan={4} className="py-14 text-center text-muted-foreground">Loading accounts…</TableCell></TableRow>
                   : filteredUsers.length === 0 ? <TableRow><TableCell colSpan={4} className="py-14 text-center"><div className="font-medium">No matching accounts</div><p className="mt-1 text-sm text-muted-foreground">Try another search or role filter.</p></TableCell></TableRow>
                     : filteredUsers.map((user) => {
-                      const currentRole = user.role ?? "patient"
+                      const currentRole = user.role ?? ""
                       const draftRole = draftRoles[user.id] ?? currentRole
                       const changed = draftRole !== currentRole
                       return <TableRow key={user.id} className={changed ? "bg-amber-50/50 dark:bg-amber-950/20" : ""}>
                         <TableCell className="py-2.5 pl-5"><div className="flex items-center gap-2.5"><Avatar className="size-9 rounded-lg"><AvatarFallback className="rounded-lg bg-muted text-xs font-semibold">{initials(user.name)}</AvatarFallback></Avatar><div className="min-w-0"><p className="truncate font-medium">{user.name}</p><p className="truncate text-xs text-muted-foreground">{user.email}</p></div></div></TableCell>
-                        <TableCell><Badge variant="secondary">{roleLabels[currentRole] ?? currentRole}</Badge></TableCell>
+                        <TableCell>{currentRole ? <Badge variant="secondary">{roleLabels[currentRole] ?? currentRole}</Badge> : <Badge variant="outline" className="border-amber-300 text-amber-800 dark:text-amber-300">Awaiting approval</Badge>}</TableCell>
                         <TableCell><Select value={draftRole} onValueChange={(value) => setDraftRoles((current) => ({ ...current, [user.id]: value }))}>
-                          <SelectTrigger aria-label={`Role for ${user.name}`} className="w-36 bg-background"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label={`Assign role for ${user.name}`} className="w-40 bg-background"><SelectValue placeholder="Assign a role" /></SelectTrigger>
                           <SelectContent>{roles.map((role) => <SelectItem key={role} value={role}>{roleLabels[role]}</SelectItem>)}</SelectContent>
                         </Select></TableCell>
-                        <TableCell className="pr-5 text-right"><Button size="sm" disabled={!changed || savingId === user.id} onClick={() => saveRole(user)}>{savingId === user.id ? "Saving…" : "Save"}</Button></TableCell>
+                        <TableCell className="pr-5 text-right"><Button size="sm" disabled={!changed || !roles.includes(draftRole) || savingId === user.id} onClick={() => saveRole(user)}>{savingId === user.id ? "Saving…" : currentRole ? "Save" : "Approve"}</Button></TableCell>
                       </TableRow>
                     })}
               </TableBody>

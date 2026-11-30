@@ -9,7 +9,11 @@ export default async function SignupPage() {
   })
 
   if (session) {
-    redirect('/admin/dashboard')
+    if (session.user.otp) redirect('/verification')
+    if (session.user.role === "admin") redirect('/admin/dashboard')
+    if (session.user.role === "dentist") redirect('/dentist/dashboard')
+    if (session.user.role === "patient") redirect('/patient/dashboard')
+    redirect('/account-approval')
   }
 
   return (

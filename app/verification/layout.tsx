@@ -17,8 +17,10 @@ async function layout({ children }: { children: React.ReactNode }) {
             redirect('/dentist/dashboard')
         } else if (session.user.role === 'admin') {
             redirect('/admin/dashboard')
-        } else {
+        } else if (session.user.role === 'patient') {
             redirect('/patient/dashboard')
+        } else {
+            redirect('/account-approval')
         }
     }
 

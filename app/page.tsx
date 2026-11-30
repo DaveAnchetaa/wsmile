@@ -9,12 +9,15 @@ export default async function SignupPage() {
   })
 
   if (session) {
+    if (session.user.otp) redirect('/verification')
     if (session?.user.role === "admin") {
       redirect('/admin/dashboard')
     } else if (session?.user.role === "dentist") {
       redirect('/dentist/dashboard')
     } else if (session?.user.role === "patient") {
       redirect('/patient/dashboard')
+    } else {
+      redirect('/account-approval')
     }
   }
 

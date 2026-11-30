@@ -43,6 +43,7 @@ export const UseAuthStore = create<AuthState>((set) => ({
             persistAdminBranch()
             await authClient.signIn.social({
                 provider: "google",
+                callbackURL: "/",
                 requestSignUp: intent === "sign-up",
                 errorCallbackURL: intent === "sign-in" ? "/signin?error=signup_disabled" : "/signup?error=google_signup_failed",
             });

@@ -1,12 +1,12 @@
 import { auth } from "@/app/lib/auth"
 import { db } from "@/index"
 import { user } from "@/db/schema"
-import { and, asc, eq, ne } from "drizzle-orm"
+import { and, asc, eq, isNull, ne, or } from "drizzle-orm"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { writeAuditLog } from "../audit/write"
 
-const allowedRoles = new Set(["patient", "dentist", "admin"])
+const allowedRoles = new Set(["dentist", "admin"])
 
 async function requireAdmin() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -47,7 +47,7 @@ export async function PATCH(request: NextRequest) {
   const [updatedUser] = await db
     .update(user)
     .set({ role: body.role, updatedAt: new Date() })
-    .where(and(eq(user.id, body.userId), ne(user.role, body.role)))
+    .where(and(eq(user.id, body.userId), or(ne(user.role, body.role), isNull(user.role))))
     .returning({ id: user.id, name: user.name, email: user.email, role: user.role, createdAt: user.createdAt })
 
   if (!updatedUser) {

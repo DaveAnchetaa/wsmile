@@ -25,6 +25,7 @@ import {
   Moon,
   Sun,
   Syringe,
+  ShieldCheck,
   Users2,
 } from "lucide-react"
 import { UseAuthStore } from "@/app/state/use-auth-store"
@@ -46,6 +47,11 @@ const data = {
         <Users2
         />
       ),
+    },
+    {
+      title: "Account approvals",
+      url: "/admin/users",
+      icon: <ShieldCheck />,
     },
     {
       title: "Schedule",
