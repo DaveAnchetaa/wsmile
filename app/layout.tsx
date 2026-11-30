@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -14,6 +15,8 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
 });
+
+const themeBootstrap = `(function(){try{var theme=localStorage.getItem("theme")||"dark";if(theme==="system"){theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var root=document.documentElement;root.classList.remove("light","dark");root.classList.add(theme);root.style.colorScheme=theme}catch(_){}})();`;
 
 export const metadata: Metadata = {
   applicationName: "WhiteSmile Dental Clinic",
@@ -60,7 +63,8 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
+        <Script id="theme-bootstrap" strategy="beforeInteractive">{themeBootstrap}</Script>
+        <ThemeProvider defaultTheme="dark" enableSystem>
           <TooltipProvider>
             {children}
             <Toaster />
