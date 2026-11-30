@@ -20,6 +20,7 @@ import {
   ClipboardList,
   CreditCard,
   LayoutDashboard,
+  Mail,
   LogOut,
   Moon,
   Sun,
@@ -53,6 +54,11 @@ const data = {
         <CalendarDays
         />
       ),
+    },
+    {
+      title: "Email reminders",
+      url: "/admin/reminders",
+      icon: <Mail />,
     },
     {
       title: "Audit",
