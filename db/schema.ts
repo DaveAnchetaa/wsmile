@@ -13,7 +13,7 @@ export const user = pgTable("user", {
   privacyNoticeAcceptedAt: timestamp("privacy_notice_accepted_at", { withTimezone: true }),
   termsVersion: text("terms_version"),
   termsAcceptedAt: timestamp("terms_accepted_at", { withTimezone: true }),
-  role: text("role").default("patient"),
+  role: text("role"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .defaultNow()

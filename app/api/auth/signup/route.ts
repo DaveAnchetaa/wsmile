@@ -50,6 +50,14 @@ export async function POST(req: NextRequest) {
     } catch (error: any) {
         console.log(error)
 
+        const databaseCode = error?.code ?? error?.cause?.code
+        if (databaseCode === "53300") {
+            return NextResponse.json({
+                success: false,
+                message: "Sign-up is temporarily unavailable because the database is at capacity. Please try again shortly.",
+            }, { status: 503 })
+        }
+
         const message =
             error?.message?.toLowerCase().includes("exists") ||
                 error?.message?.toLowerCase().includes("another")
