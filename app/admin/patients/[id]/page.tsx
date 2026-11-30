@@ -134,6 +134,7 @@ export default function StandalonePatientProfilePage() {
   const [appointmentTreatment, setAppointmentTreatment] = useState(treatments[0])
   const [datePickerOpen, setDatePickerOpen] = useState(false)
   const [editOpen, setEditOpen] = useState(false)
+  const [editBirthdatePickerOpen, setEditBirthdatePickerOpen] = useState(false)
   const [isSavingProfile, setIsSavingProfile] = useState(false)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [editForm, setEditForm] = useState({ name: "", email: "", phone: "", birthdate: "", sex: "female", occupation: "", civil_status: "", branch: DEFAULT_ADMIN_BRANCH })
@@ -234,6 +235,10 @@ export default function StandalonePatientProfilePage() {
   async function savePatientProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!patient || isSavingProfile) return
+    if (!editForm.birthdate) {
+      toast.error("Choose the patient's date of birth.")
+      return
+    }
     setIsSavingProfile(true)
     const formData = new FormData()
     Object.entries(editForm).forEach(([key, value]) => formData.set(key, value))
@@ -398,11 +403,38 @@ export default function StandalonePatientProfilePage() {
                   <form className="space-y-4" onSubmit={savePatientProfile}>
                     <div className="grid gap-4 sm:grid-cols-2">
                       {([
-                        ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone number", "tel"], ["birthdate", "Birthdate", "date"], ["occupation", "Occupation", "text"],
+                        ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone number", "tel"], ["occupation", "Occupation", "text"],
                       ] as const).map(([key, label, type]) => <div key={key} className="space-y-2">
                         <Label htmlFor={`edit-patient-${key}`}>{label}</Label>
                         <Input id={`edit-patient-${key}`} type={type} placeholder={key === "name" ? "e.g. Alex Santos" : key === "email" ? "name@example.com" : key === "phone" ? "e.g. 09171234567" : key === "occupation" ? "e.g. Teacher" : undefined} value={editForm[key]} onChange={(event) => setEditForm((current) => ({ ...current, [key]: event.target.value }))} required={key !== "occupation"} maxLength={key === "occupation" ? 120 : undefined} />
                       </div>)}
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-patient-birthdate">Date of birth</Label>
+                        <Popover open={editBirthdatePickerOpen} onOpenChange={setEditBirthdatePickerOpen}>
+                          <PopoverTrigger asChild>
+                            <Button id="edit-patient-birthdate" type="button" variant="outline" aria-required="true" className="w-full justify-start text-left font-normal">
+                              <CalendarDays className="size-4" />
+                              {editForm.birthdate
+                                ? format(new Date(`${editForm.birthdate}T12:00:00`), "PPP")
+                                : <span className="text-muted-foreground">Choose a date of birth</span>}
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent align="start" className="w-auto p-0">
+                            <Calendar
+                              mode="single"
+                              selected={editForm.birthdate ? new Date(`${editForm.birthdate}T12:00:00`) : undefined}
+                              disabled={{ after: new Date() }}
+                              captionLayout="dropdown"
+                              startMonth={new Date(new Date().getFullYear() - 120, 0)}
+                              endMonth={new Date()}
+                              onSelect={(date) => {
+                                if (date) setEditForm((current) => ({ ...current, birthdate: format(date, "yyyy-MM-dd") }))
+                                setEditBirthdatePickerOpen(false)
+                              }}
+                            />
+                          </PopoverContent>
+                        </Popover>
+                      </div>
                       <div className="space-y-2">
                         <Label htmlFor="edit-patient-civil-status">Civil status</Label>
                         <Select value={editForm.civil_status} onValueChange={(civil_status) => setEditForm((current) => ({ ...current, civil_status }))}>

@@ -51,17 +51,17 @@ function Calendar({
         ),
         month: cn("flex w-full min-w-0 flex-col", defaultClassNames.month),
         nav: cn(
-          "absolute inset-x-1 top-0 z-10 flex w-auto items-center justify-between gap-1",
+          "pointer-events-none absolute inset-x-1 top-0 z-10 flex w-auto items-center justify-between gap-1",
           defaultClassNames.nav
         ),
         button_previous: cn(
           buttonVariants({ variant: buttonVariant }),
-          "size-8 rounded-lg border border-transparent p-0 text-muted-foreground transition-colors select-none hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/50 aria-disabled:pointer-events-none aria-disabled:opacity-40",
+          "pointer-events-auto size-8 rounded-lg border border-transparent p-0 text-muted-foreground transition-colors select-none hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/50 aria-disabled:pointer-events-none aria-disabled:opacity-40",
           defaultClassNames.button_previous
         ),
         button_next: cn(
           buttonVariants({ variant: buttonVariant }),
-          "size-8 rounded-lg border border-transparent p-0 text-muted-foreground transition-colors select-none hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/50 aria-disabled:pointer-events-none aria-disabled:opacity-40",
+          "pointer-events-auto size-8 rounded-lg border border-transparent p-0 text-muted-foreground transition-colors select-none hover:border-border hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-foreground/50 aria-disabled:pointer-events-none aria-disabled:opacity-40",
           defaultClassNames.button_next
         ),
         month_caption: cn(

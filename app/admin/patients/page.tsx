@@ -513,6 +513,9 @@ export default function PatientsPage() {
                         mode="single"
                         selected={birthdate ? new Date(`${birthdate}T12:00:00`) : undefined}
                         disabled={{ after: new Date() }}
+                        captionLayout="dropdown"
+                        startMonth={new Date(new Date().getFullYear() - 120, 0)}
+                        endMonth={new Date()}
                         onSelect={(date) => {
                           if (date) setBirthdate(format(date, "yyyy-MM-dd"))
                           setBirthdatePickerOpen(false)

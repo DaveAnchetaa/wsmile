@@ -125,7 +125,7 @@ export default function RemindersPage() {
             <Card className="flex flex-col justify-between gap-7 p-6 sm:p-7">
               <div>
               <div className="flex size-10 items-center justify-center rounded-xl bg-rose-50 text-[#6b1f35] dark:bg-rose-950/60 dark:text-rose-300"><Clock3 className="size-5" /></div>
-                <h2 className="mt-5 text-lg font-semibold">Daily, at 8:00 AM</h2>
+                <h2 className="mt-5 text-lg font-semibold">Daily, at 7:00 AM</h2>
                 <p className="mt-2 text-sm leading-6 text-muted-foreground">Each patient with an email address gets a personal reminder on the morning before their appointment.</p>
               </div>
               <div className="flex items-start gap-2 border-t pt-4 text-xs leading-5 text-muted-foreground"><MailCheck className="mt-0.5 size-4 shrink-0 text-[#7a2941] dark:text-rose-300" /><span>Each email includes only that patient’s treatment, dentist, and appointment time.</span></div>

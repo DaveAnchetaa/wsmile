@@ -33,6 +33,7 @@ export function SignupForm({
   const [showPassword, setShowPassword] = useState(false)
   const [privacyNoticeAccepted, setPrivacyNoticeAccepted] = useState(false)
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const today = new Date()
 
   const busy = isAuthenticating || isAuthenticatingGoogle
 
@@ -120,8 +121,11 @@ export function SignupForm({
                       mode="single"
                       selected={birthdate}
                       onSelect={(date) => setBirthdate(date)}
-                      defaultMonth={birthdate}
+                      defaultMonth={birthdate ?? new Date(today.getFullYear() - 18, today.getMonth(), 1)}
                       captionLayout="dropdown"
+                      startMonth={new Date(today.getFullYear() - 120, 0)}
+                      endMonth={today}
+                      disabled={{ after: today }}
                     />
                   </PopoverContent>
                 </Popover>
