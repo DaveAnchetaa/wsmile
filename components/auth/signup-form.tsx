@@ -209,7 +209,7 @@ export function SignupForm({
             <Button
               type="button"
               variant="outline"
-              onClick={signInWithGoogle}
+              onClick={() => signInWithGoogle("sign-up")}
               disabled={busy || !privacyNoticeAccepted || !termsAccepted}
               className="w-full h-12 rounded-xl border-gray-200 font-medium text-gray-700 shadow-none"
             >

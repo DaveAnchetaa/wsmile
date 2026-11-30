@@ -19,7 +19,7 @@ interface AuthState {
     isAuthenticating: boolean;
     isAuthenticatingGoogle: boolean;
     auth: User | null;
-    signInWithGoogle: () => Promise<void>;
+    signInWithGoogle: (intent: "sign-in" | "sign-up") => Promise<void>;
     handleSignOut: () => Promise<void>;
     handleSignInValidation: (email: string, password: string) => Promise<void>;
     handleSignUpValidation: (name: string, email: string, password: string, birthdate: string | Date, privacyNoticeAccepted: boolean, termsAccepted: boolean) => Promise<void>;
@@ -36,13 +36,15 @@ export const UseAuthStore = create<AuthState>((set) => ({
     isAuthenticatingGoogle: false,
     auth: null,
 
-    signInWithGoogle: async () => {
+    signInWithGoogle: async (intent) => {
         set({ isAuthenticatingGoogle: true })
 
         try {
             persistAdminBranch()
             await authClient.signIn.social({
                 provider: "google",
+                requestSignUp: intent === "sign-up",
+                errorCallbackURL: intent === "sign-in" ? "/signin?error=signup_disabled" : "/signup?error=google_signup_failed",
             });
         } catch (error) {
             console.log(error)

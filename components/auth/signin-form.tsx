@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Loader2Icon, Eye, EyeOff } from "lucide-react"
 import Image from "next/image"
-import React, { useState } from "react"
+import React, { useEffect, useState } from "react"
 import StackIcon from "tech-stack-icons"
 import { UseAuthStore } from "@/app/state/use-auth-store"
 import Link from "next/link"
@@ -25,6 +25,11 @@ export function SigninForm({
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
+  const [googleError, setGoogleError] = useState(false)
+
+  useEffect(() => {
+    setGoogleError(new URLSearchParams(window.location.search).get("error") === "signup_disabled")
+  }, [])
 
   const busy = isAuthenticating || isAuthenticatingGoogle
 
@@ -64,6 +69,7 @@ export function SigninForm({
             Let&apos;s sign you in
           </h1>
           <p className="text-sm text-gray-400 mt-2">Sign in to your account</p>
+          {googleError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">No account was found for that Google email. Sign up first, then try again.</p>}
 
           <form onSubmit={handleSignInForm} className="mt-8 flex flex-col gap-5">
             <div>
@@ -134,7 +140,7 @@ export function SigninForm({
             <Button
               type="button"
               variant="outline"
-              onClick={signInWithGoogle}
+              onClick={() => signInWithGoogle("sign-in")}
               disabled={busy}
               className="w-full h-12 rounded-xl border-gray-200 font-medium text-gray-700 shadow-none"
             >
