@@ -31,8 +31,7 @@ export default function TwoFactorAuth() {
                 </h1>
 
                 <p className="mt-4 text-center text-neutral-500 text-[15px] leading-relaxed">
-                    Please enter the 6-digit code sent to your mobile device to verify
-                    your identity.
+                    Enter the 6-digit code sent to your email address to verify your identity.
                 </p>
 
                 <div className="mt-8 flex justify-center">
