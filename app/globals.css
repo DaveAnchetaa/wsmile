@@ -131,3 +131,20 @@
     @apply font-sans;
   }
 }
+
+/* Keep browser autofill from replacing the light auth fields with a dark fill. */
+.auth-form input:-webkit-autofill,
+.auth-form input:-webkit-autofill:hover,
+.auth-form input:-webkit-autofill:focus,
+.auth-form input:-webkit-autofill:active {
+  -webkit-text-fill-color: #171717;
+  caret-color: #171717;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-out 0s;
+}
+
+.auth-form input:autofill {
+  color: #171717;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+}

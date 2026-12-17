@@ -71,7 +71,7 @@ export function SigninForm({
           <p className="text-sm text-gray-400 mt-2">Sign in to your account</p>
           {googleError && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">No account was found for that Google email. Sign up first, then try again.</p>}
 
-          <form onSubmit={handleSignInForm} className="mt-8 flex flex-col gap-5">
+          <form onSubmit={handleSignInForm} className="auth-form mt-8 flex flex-col gap-5">
             <div>
               <label
                 htmlFor="email"

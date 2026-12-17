@@ -76,7 +76,7 @@ export function SignupForm({
             Set up your White Smile profile
           </p>
 
-          <form onSubmit={handleSignUp} className="mt-8 flex flex-col gap-5">
+          <form onSubmit={handleSignUp} className="auth-form mt-8 flex flex-col gap-5">
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
                 <label
