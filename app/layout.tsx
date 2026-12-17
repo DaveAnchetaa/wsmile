@@ -16,8 +16,6 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const themeBootstrap = `(function(){try{var theme=localStorage.getItem("theme")||"dark";if(theme==="system"){theme=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"}var root=document.documentElement;root.classList.remove("light","dark");root.classList.add(theme);root.style.colorScheme=theme}catch(_){}})();`;
-
 export const metadata: Metadata = {
   applicationName: "WhiteSmile Dental Clinic",
   title: {
@@ -63,7 +61,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col" suppressHydrationWarning>
-        <Script id="theme-bootstrap" strategy="beforeInteractive">{themeBootstrap}</Script>
+        <Script src="/theme-bootstrap.js" strategy="beforeInteractive" />
         <ThemeProvider defaultTheme="dark" enableSystem>
           <TooltipProvider>
             {children}
