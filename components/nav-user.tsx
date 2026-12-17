@@ -76,14 +76,6 @@ export function NavUser() {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            {auth?.role === "admin" ? (
-              <>
-                <DropdownMenuItem asChild>
-                  <Link href="/admin/users">User roles</Link>
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </>
-            ) : null}
             <DropdownMenuGroup>
               <DropdownMenuItem asChild>
                 <Link href="/admin/profile">
