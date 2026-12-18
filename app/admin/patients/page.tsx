@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react"
 import { addMonths, format, isValid, parseISO } from "date-fns"
 import Image from "next/image"
 import Link from "next/link"
-import { CalendarDays, ChevronLeft, ChevronRight, ImagePlus, Search, UserRound, UserRoundPlus, Users } from "lucide-react"
+import { CalendarDays, ChevronLeft, ChevronRight, ImagePlus, Search, Send, UserRound, UserRoundPlus, Users } from "lucide-react"
 import { toast } from "sonner"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
@@ -100,7 +100,15 @@ export default function PatientsPage() {
   const [birthdayMonth, setBirthdayMonth] = useState(() => new Date())
   const [birthdayPatients, setBirthdayPatients] = useState<BirthdayPatient[]>([])
   const [birthdayLoading, setBirthdayLoading] = useState(false)
+  const [greetingPatientId, setGreetingPatientId] = useState<string | null>(null)
+  const [greetedPatientIds, setGreetedPatientIds] = useState<Set<string>>(() => new Set())
   const photoInputRef = useRef<HTMLInputElement>(null)
+
+  const todayBirthdayKey = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date()).replace("/", "-")
 
   const openBirthdayReport = async () => {
     setBirthdayReportOpen(true)
@@ -121,6 +129,26 @@ export default function PatientsPage() {
     const parsed = parseISO(patient.birthdate)
     return isValid(parsed) && parsed.getMonth() === birthdayMonth.getMonth()
   })
+
+  const sendBirthdayGreeting = async (patient: BirthdayPatient) => {
+    if (!patient.email || greetingPatientId) return
+    setGreetingPatientId(patient.id)
+    try {
+      const response = await fetch("/api/admin/birthdays/greet", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ patientId: patient.id, branch }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error || "Unable to send birthday greeting.")
+      setGreetedPatientIds(current => new Set(current).add(patient.id))
+      toast.success(`Birthday greeting sent to ${patient.name}.`)
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to send birthday greeting.")
+    } finally {
+      setGreetingPatientId(null)
+    }
+  }
 
   useEffect(() => {
     const handleBranchStorage = (event: StorageEvent) => {
@@ -422,15 +450,30 @@ export default function PatientsPage() {
             <p className="text-sm text-muted-foreground">{thisMonthBirthdays.length} {thisMonthBirthdays.length === 1 ? "birthday" : "birthdays"}</p>
             <div className="overflow-hidden rounded-lg border">
               <Table>
-                <TableHeader><TableRow><TableHead>Patient</TableHead><TableHead>Birthday</TableHead><TableHead>Phone</TableHead><TableHead>Email</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Patient</TableHead><TableHead>Birthday</TableHead><TableHead>Phone</TableHead><TableHead>Email</TableHead><TableHead className="text-right">Greeting</TableHead></TableRow></TableHeader>
                 <TableBody>
-                  {birthdayLoading ? <TableRow><TableCell colSpan={4} className="py-12 text-center text-muted-foreground">Loading birthdays…</TableCell></TableRow>
-                    : thisMonthBirthdays.length === 0 ? <TableRow><TableCell colSpan={4} className="py-12 text-center text-muted-foreground">No birthdays found for {format(birthdayMonth, "MMMM")}.</TableCell></TableRow>
+                  {birthdayLoading ? <TableRow><TableCell colSpan={5} className="py-12 text-center text-muted-foreground">Loading birthdays…</TableCell></TableRow>
+                    : thisMonthBirthdays.length === 0 ? <TableRow><TableCell colSpan={5} className="py-12 text-center text-muted-foreground">No birthdays found for {format(birthdayMonth, "MMMM")}.</TableCell></TableRow>
                       : thisMonthBirthdays.map(patient => <TableRow key={patient.id}>
                         <TableCell className="font-medium">{patient.name}</TableCell>
                         <TableCell>{format(parseISO(patient.birthdate), "MMMM d")}</TableCell>
                         <TableCell className="text-muted-foreground">{patient.phone || "—"}</TableCell>
                         <TableCell className="text-muted-foreground">{patient.email || "—"}</TableCell>
+                        <TableCell className="text-right">
+                          {patient.birthdate.slice(5, 10) === todayBirthdayKey ? (
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              disabled={!patient.email || greetingPatientId !== null || greetedPatientIds.has(patient.id)}
+                              onClick={() => void sendBirthdayGreeting(patient)}
+                              title={!patient.email ? "This patient has no email address on file" : undefined}
+                            >
+                              <Send className="size-4" />
+                              {greetedPatientIds.has(patient.id) ? "Sent" : greetingPatientId === patient.id ? "Sending…" : "Send greeting"}
+                            </Button>
+                          ) : <span className="text-sm text-muted-foreground">—</span>}
+                        </TableCell>
                       </TableRow>)}
                 </TableBody>
               </Table>
