@@ -135,7 +135,10 @@ export default function BillingPage() {
         setUnbilledAppointments(result.unbilledAppointments ?? [])
       })
       .catch((error) => {
-        if (active) toast.error(error instanceof Error ? error.message : "Unable to load billing records.")
+        if (!active) return
+        console.error("Billing records request failed", error)
+        setBillingRecords([])
+        setUnbilledAppointments([])
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }

@@ -54,7 +54,10 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
       setAlerts(loadedAlerts)
       setXrays(loadedXrays)
     }).catch((error) => {
-      if (active) toast.error(error instanceof Error ? error.message : "Unable to load patient medical records.")
+      if (!active) return
+      console.error("Patient medical records request failed", error)
+      setAlerts([])
+      setXrays([])
     }).finally(() => {
       if (active) setIsLoading(false)
     })

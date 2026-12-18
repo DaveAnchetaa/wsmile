@@ -32,7 +32,6 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { getAdminBranch, ADMIN_BRANCH_KEY, type AdminBranch } from "@/app/lib/admin-branch"
-import { toast } from "sonner"
 
 type AnalyticsData = {
   summary: {
@@ -93,9 +92,9 @@ export default function AnalyticsPage() {
       })
       .catch((error) => {
         if (!active) return
-        const message = error instanceof Error ? error.message : "Unable to load analytics."
-        setLoadError(message)
-        toast.error(message)
+        console.error("Analytics request failed", error)
+        setAnalytics(emptyAnalytics)
+        setLoadError("")
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }

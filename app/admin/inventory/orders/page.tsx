@@ -112,7 +112,11 @@ export default function OrdersPage() {
         if (!response.ok || !Array.isArray(result.data) || !Array.isArray(result.inventory)) throw new Error(result.error || "Unable to load orders.")
         setOrders(result.data)
         setInventoryItems(result.inventory)
-      } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to load orders.") }
+      } catch (error) {
+        console.error("Inventory orders request failed", error)
+        setOrders([])
+        setInventoryItems([])
+      }
       finally { setIsLoading(false) }
     }
     void load()

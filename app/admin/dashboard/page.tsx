@@ -27,7 +27,6 @@ import { useInitials } from "@/hooks/use-initials"
 import { useRouter } from "next/navigation"
 import { format } from "date-fns"
 import { cn, formatStatus } from "@/lib/utils"
-import { toast } from "sonner"
 
 const statusStyles: Record<string, string> = {
   pending: "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-600 dark:text-yellow-300 hover:bg-yellow-100 dark:hover:bg-yellow-950/50",
@@ -123,7 +122,11 @@ export default function Page() {
         setDashboardStats(result.stats)
       })
       .catch((error) => {
-        if (active) toast.error(error instanceof Error ? error.message : "Unable to load dashboard data.")
+        if (!active) return
+        console.error("Dashboard data request failed", error)
+        setAppointment([])
+        setAppointmentDates([])
+        setDashboardStats({ dailyRevenue: 0, revenuePercentage: 0, newPatients: 0, completionRate: 0, birthdays: 0 })
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }

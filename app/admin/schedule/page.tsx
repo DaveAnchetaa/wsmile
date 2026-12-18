@@ -20,7 +20,6 @@ import {
 import { Calendar } from "@/components/ui/calendar"
 import { CalendarDays, ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react"
 import { cn, formatStatus } from "@/lib/utils"
-import { toast } from "sonner"
 import {
   addDays,
   addWeeks,
@@ -148,7 +147,9 @@ export default function SchedulePage() {
         setAppointment(result.appointments)
       })
       .catch((error) => {
-        if (active) toast.error(error instanceof Error ? error.message : "Unable to load schedule.")
+        if (!active) return
+        console.error("Schedule request failed", error)
+        setAppointment([])
       })
     return () => { active = false }
   }, [branch, month])

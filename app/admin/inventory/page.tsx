@@ -97,7 +97,11 @@ export default function InventoryPage() {
         if (!response.ok || !Array.isArray(result.data)) throw new Error(result.error || "Unable to load inventory.")
         setInventoryItems(result.data)
         setPendingOrders(result.pendingOrders ?? 0)
-      } catch (error) { toast.error(error instanceof Error ? error.message : "Unable to load inventory.") }
+      } catch (error) {
+        console.error("Inventory request failed", error)
+        setInventoryItems([])
+        setPendingOrders(0)
+      }
       finally { setIsLoading(false) }
     }
     void load()

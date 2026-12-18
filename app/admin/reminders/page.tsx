@@ -45,7 +45,11 @@ export default function RemindersPage() {
       setSkippedCount(0)
       setFailedCount(0)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not load reminders.")
+      console.error("Appointment reminders request failed", error)
+      setAppointments([])
+      setSentCount(null)
+      setSkippedCount(0)
+      setFailedCount(0)
     } finally {
       setLoading(false)
     }

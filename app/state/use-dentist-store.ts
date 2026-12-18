@@ -104,7 +104,8 @@ export const UseDentistStore = create<DentistState>((set) => ({
 
       set({ dashboard: data })
     } catch (error) {
-      set({ dashboardError: error instanceof Error ? error.message : "Unable to load dashboard data" })
+      console.error("Dentist dashboard request failed", error)
+      set({ dashboard: emptyDashboard, dashboardError: "" })
     } finally {
       set({ isFetchingDashboard: false })
     }
@@ -121,7 +122,8 @@ export const UseDentistStore = create<DentistState>((set) => ({
       if (!response.ok) throw new Error(data.error ?? "Unable to load schedule")
       set({ schedule: data.appointments })
     } catch (error) {
-      set({ scheduleError: error instanceof Error ? error.message : "Unable to load schedule" })
+      console.error("Dentist schedule request failed", error)
+      set({ schedule: [], scheduleError: "" })
     } finally {
       set({ isFetchingSchedule: false })
     }
@@ -151,7 +153,8 @@ export const UseDentistStore = create<DentistState>((set) => ({
         },
       })
     } catch (error) {
-      set({ patientsError: error instanceof Error ? error.message : "Unable to load patients" })
+      console.error("Dentist patients request failed", error)
+      set({ patientsList: emptyPatients, patientsError: "" })
     } finally {
       set({ isFetchingPatients: false })
     }

@@ -149,7 +149,11 @@ export function PatientRiskAssessment({ patientId, birthdate }: { patientId: str
       const data = await response.json()
       if (!response.ok) throw new Error(data.error ?? "Unable to load assessments")
       setHistory(data.assessments ?? [])
-    } catch (reason) { setError(reason instanceof Error ? reason.message : "Unable to load assessments") }
+    } catch (reason) {
+      console.error("Risk assessment request failed", reason)
+      setHistory([])
+      setError("")
+    }
     finally { setLoading(false) }
   }, [url])
   useEffect(() => { void load() }, [load])

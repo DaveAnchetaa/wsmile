@@ -120,7 +120,8 @@ export default function PatientsPage() {
       if (!response.ok || !Array.isArray(result.birthdays)) throw new Error(result.error || "Unable to load birthday report.")
       setBirthdayPatients(result.birthdays)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Unable to load birthday report.")
+      console.error("Birthday report request failed", error)
+      setBirthdayPatients([])
     } finally {
       setBirthdayLoading(false)
     }
@@ -186,7 +187,6 @@ export default function PatientsPage() {
         setPatients([])
         setTotalPages(0)
         setDataCount(0)
-        toast.error(error instanceof Error ? error.message : "Unable to load patients.")
       } finally {
         if (active) setIsLoading(false)
       }

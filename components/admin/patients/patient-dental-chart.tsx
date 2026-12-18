@@ -76,9 +76,9 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
         if (active) setTeeth(result.teeth)
       } catch (loadError) {
         if (active) {
-          const message = loadError instanceof Error ? loadError.message : "Unable to load dental chart."
-          setError(message)
-          toast.error(message)
+          console.error("Dental chart request failed", loadError)
+          setTeeth([])
+          setError("")
         }
       } finally {
         if (active) setLoading(false)

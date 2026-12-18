@@ -158,9 +158,11 @@ export default function StandalonePatientProfilePage() {
         setAppointmentDentist(realDentists[0]?.id ?? "")
       } catch (error) {
         if (!active) return
-        const message = error instanceof Error ? error.message : "Unable to load patient profile."
-        setLoadError(message)
-        toast.error(message)
+        console.error("Patient profile request failed", error)
+        setLoadError("")
+        setPatient(null)
+        setAppointments([])
+        setDentists([])
       } finally {
         if (active) setIsLoading(false)
       }

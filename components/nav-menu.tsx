@@ -59,7 +59,8 @@ export function AppNavbar() {
             } catch (error) {
                 if (!controller.signal.aborted) {
                     setPatientResults([])
-                    setPatientSearchError(error instanceof Error ? error.message : "Unable to search patients")
+                    console.error("Patient search request failed", error)
+                    setPatientSearchError("")
                 }
             } finally {
                 if (!controller.signal.aborted) setPatientSearchLoading(false)

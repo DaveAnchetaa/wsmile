@@ -37,7 +37,10 @@ export function AdminUsers() {
         setUsers(result.users)
         setDraftRoles(Object.fromEntries(result.users.map((user: User) => [user.id, user.role ?? ""])))
       })
-      .catch((error) => toast.error(error instanceof Error ? error.message : "Unable to load users"))
+      .catch(() => {
+        setUsers([])
+        setDraftRoles({})
+      })
       .finally(() => setLoading(false))
   }, [])
 
