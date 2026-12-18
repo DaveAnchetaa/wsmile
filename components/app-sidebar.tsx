@@ -29,7 +29,6 @@ import {
   Users2,
 } from "lucide-react"
 import { UseAuthStore } from "@/app/state/use-auth-store"
-import { BrandMark } from "@/components/brand-mark"
 
 const data = {
   navMain: [
@@ -126,9 +125,8 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarMenuItem>
             <SidebarMenuButton
               size="lg"
-              className="h-12 cursor-default gap-3 px-0 hover:bg-transparent active:bg-transparent"
+              className="h-12 cursor-default px-0 hover:bg-transparent active:bg-transparent"
             >
-              <BrandMark className="size-8 rounded-lg" />
               <span className="min-w-0 flex-1 truncate text-[21px] font-semibold tracking-tight group-data-[collapsible=icon]:hidden">
                 WhiteSmile
               </span>
