@@ -74,7 +74,9 @@ export default function Page() {
   const [date, setDate] = useState(() => new Date())
   const [selectedDate, setSelectedDate] = useState(() => new Date())
   const router = useRouter()
-  const [branch, setBranch] = useState<AdminBranch>(() => getAdminBranch())
+  // Keep the server and first client render identical. localStorage is read after hydration.
+  const [branch, setBranch] = useState<AdminBranch>("sm")
+  const [branchInitialized, setBranchInitialized] = useState(false)
   const branchAppointments = appointment
 
   const handleBranchChange = (value: string) => {
@@ -84,6 +86,12 @@ export default function Page() {
   }
 
   useEffect(() => {
+    setBranch(getAdminBranch())
+    setBranchInitialized(true)
+  }, [])
+
+  useEffect(() => {
+    if (!branchInitialized) return
     let active = true
     const dayStart = new Date(selectedDate)
     dayStart.setHours(0, 0, 0, 0)
@@ -119,7 +127,7 @@ export default function Page() {
       })
       .finally(() => { if (active) setIsLoading(false) })
     return () => { active = false }
-  }, [branch, selectedDate])
+  }, [branch, branchInitialized, selectedDate])
 
   useEffect(() => {
     const handleBranchStorage = (event: StorageEvent) => {

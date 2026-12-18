@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "WhiteSmile Dental Clinic",
+  "version": "0.1.0",
+  "identifier": "com.whitesmile.dentalclinic",
+  "build": {
+    "beforeDevCommand": {
+      "script": "node scripts/start-desktop-dev-server.mjs",
+      "wait": false
+    },
+    "devUrl": "http://localhost:3000",
+    "beforeBuildCommand": "npm run build && node scripts/prepare-desktop.mjs",
+    "frontendDist": "../public"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "WhiteSmile Dental Clinic",
+        "width": 1440,
+        "height": 960,
+        "fullscreen": true,
+        "minWidth": 1024,
+        "minHeight": 700
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": ["icons/icon.ico"],
+    "resources": {
+      "runtime/": "runtime/"
+    }
+  }
+}
