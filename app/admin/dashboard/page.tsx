@@ -218,19 +218,21 @@ export default function Page() {
           {/* ------------------------------------------------------------ */}
           <div className="flex min-w-0 flex-col gap-5">
             {/* Stat cards */}
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+            <div className="@container">
+            <div className="grid grid-cols-1 gap-3 @sm:grid-cols-2 @5xl:grid-cols-4">
               {stats.map((stat) => (
                 <Card
                   key={stat.label}
-                  className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5 shadow-sm"
+                  className="flex min-w-0 flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-sm sm:p-5"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm text-muted-foreground">{stat.label}</p>
-                    <Badge className={stat.badgeClass}>{stat.badge}</Badge>
+                  <div className="flex flex-wrap items-start justify-between gap-x-2 gap-y-1">
+                    <p className="min-w-28 flex-1 text-sm leading-5 text-muted-foreground">{stat.label}</p>
+                    <Badge className={cn("shrink-0", stat.badgeClass)}>{stat.badge}</Badge>
                   </div>
                   <p className="text-3xl font-semibold tabular-nums tracking-tight text-foreground">{stat.value}</p>
                 </Card>
               ))}
+            </div>
             </div>
 
             {/* Today's appointments */}
