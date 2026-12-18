@@ -5,6 +5,7 @@ import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
+import { DesktopWindowControls } from "@/components/desktop-window-controls";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -64,6 +65,7 @@ export default function RootLayout({
         <Script src="/theme-bootstrap.js" strategy="beforeInteractive" />
         <ThemeProvider defaultTheme="dark" enableSystem>
           <TooltipProvider>
+            <DesktopWindowControls />
             {children}
             <Toaster />
           </TooltipProvider>

@@ -13,6 +13,7 @@
     "frontendDist": "../public"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "WhiteSmile Dental Clinic",
