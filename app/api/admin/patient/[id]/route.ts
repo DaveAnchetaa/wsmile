@@ -3,12 +3,13 @@ import { NextResponse } from "next/server"
 import { requirePatientAdmin } from "../access"
 import { randomUUID } from "crypto"
 import { writeAuditLog } from "../../audit/write"
+import { MAX_IMAGE_UPLOAD_BYTES } from "@/app/lib/image-upload"
 
 const PATIENT_PHOTO_BUCKET = "patient-photos"
 const allowedSexes = new Set(["female", "male"])
 const allowedBranches = new Set(["sm", "gateway"])
 const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"])
-const maxPhotoSize = 5 * 1024 * 1024
+const maxPhotoSize = MAX_IMAGE_UPLOAD_BYTES
 
 export async function GET(
   _request: Request,
@@ -114,7 +115,7 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: "Enter a valid birthdate." }, { status: 400 })
     }
     if (photo && (!allowedPhotoTypes.has(photo.type) || photo.size > maxPhotoSize)) {
-      return NextResponse.json({ success: false, error: "Upload a JPEG, PNG, or WebP photo no larger than 5 MB." }, { status: 400 })
+      return NextResponse.json({ success: false, error: "Patient photos must be 100 KB or smaller." }, { status: 400 })
     }
 
     const { data: existing, error: lookupError } = await supabaseAdmin.from("clinic_patient")

@@ -5,6 +5,7 @@ import type { FormEvent } from "react"
 import { Camera, Loader2 } from "lucide-react"
 
 import { UseAuthStore } from "@/app/state/use-auth-store"
+import { compressImageToUploadLimit } from "@/app/lib/image-upload"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
@@ -126,6 +127,7 @@ export function AdminProfileForm({
       }
 
       if (image) {
+        const compressedImage = await compressImageToUploadLimit(image)
         body.image = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader()
           reader.onload = () =>
@@ -134,7 +136,7 @@ export function AdminProfileForm({
               : reject(new Error("Unable to read the selected image."))
           reader.onerror = () =>
             reject(reader.error ?? new Error("Unable to read the selected image."))
-          reader.readAsDataURL(image)
+          reader.readAsDataURL(compressedImage)
         })
       }
 

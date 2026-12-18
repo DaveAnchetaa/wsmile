@@ -6,6 +6,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { CalendarDays, ChevronLeft, ChevronRight, ImagePlus, Search, Send, UserRound, UserRoundPlus, Users } from "lucide-react"
 import { toast } from "sonner"
+import { compressImageToUploadLimit } from "@/app/lib/image-upload"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -215,7 +216,7 @@ export default function PatientsPage() {
       formData.set("occupation", occupation)
       formData.set("civil_status", civilStatus)
       formData.set("branch", getAdminBranch())
-      if (photo) formData.set("photo", photo)
+      if (photo) formData.set("photo", await compressImageToUploadLimit(photo))
 
       const response = await fetch("/api/admin/patient", {
         method: "POST",

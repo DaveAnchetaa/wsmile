@@ -2,6 +2,7 @@ import { create } from "zustand"
 import { authClient } from "../lib/auth-client";
 import { toast } from "sonner";
 import { persistAdminBranch } from "../lib/admin-branch";
+import { compressImageToUploadLimit } from "../lib/image-upload";
 
 interface User {
     name: string;
@@ -173,11 +174,12 @@ export const UseAuthStore = create<AuthState>((set) => ({
             let base64: string | null = null
 
             if (image instanceof File) {
+                const compressedImage = await compressImageToUploadLimit(image)
                 base64 = await new Promise<string>((resolve, reject) => {
                     const reader = new FileReader()
                     reader.onloadend = () => resolve(reader.result as string)
                     reader.onerror = reject
-                    reader.readAsDataURL(image)
+                    reader.readAsDataURL(compressedImage)
                 })
             }
 

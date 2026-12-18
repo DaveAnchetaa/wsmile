@@ -3,6 +3,7 @@ import { supabaseAdmin } from "@/utils/supabase/server";
 import { headers } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
 import { writeAuditLog } from "@/app/api/admin/audit/write";
+import { MAX_IMAGE_UPLOAD_BYTES } from "@/app/lib/image-upload";
 
 export async function POST(req: NextRequest) {
     const session = await auth.api.getSession({
@@ -48,8 +49,8 @@ export async function POST(req: NextRequest) {
             const [, contentType, encodedImage] = match
             const imageBuffer = Buffer.from(encodedImage, "base64")
 
-            if (imageBuffer.length > 5 * 1024 * 1024) {
-                return NextResponse.json({ error: "Image must be 5 MB or smaller" }, { status: 400 });
+            if (imageBuffer.length > MAX_IMAGE_UPLOAD_BYTES) {
+                return NextResponse.json({ error: "Profile images must be 100 KB or smaller" }, { status: 400 });
             }
 
             const { error: uploadError } = await supabaseAdmin.storage

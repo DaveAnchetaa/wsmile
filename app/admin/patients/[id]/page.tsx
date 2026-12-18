@@ -17,6 +17,7 @@ import {
   Trash2,
 } from "lucide-react"
 import { toast } from "sonner"
+import { compressImageToUploadLimit } from "@/app/lib/image-upload"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import { PatientDentalChart } from "@/components/admin/patients/patient-dental-chart"
@@ -231,8 +232,8 @@ export default function StandalonePatientProfilePage() {
     setIsSavingProfile(true)
     const formData = new FormData()
     Object.entries(editForm).forEach(([key, value]) => formData.set(key, value))
-    if (photoFile) formData.set("photo", photoFile)
     try {
+      if (photoFile) formData.set("photo", await compressImageToUploadLimit(photoFile))
       const response = await fetch(`/api/admin/patient/${encodeURIComponent(patient.id)}`, { method: "PATCH", body: formData })
       const result = await response.json()
       if (!response.ok || !result.data) throw new Error(result.error || "Unable to update patient profile.")

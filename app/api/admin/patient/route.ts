@@ -4,11 +4,12 @@ import { randomUUID } from "crypto"
 import { headers } from "next/headers"
 import { NextRequest, NextResponse } from "next/server"
 import { writeAuditLog } from "../audit/write"
+import { MAX_IMAGE_UPLOAD_BYTES } from "@/app/lib/image-upload"
 
 const allowedSexes = new Set(["female", "male"])
 const allowedBranches = new Set(["sm", "gateway"])
 const PATIENT_PHOTO_BUCKET = "patient-photos"
-const MAX_PATIENT_PHOTO_SIZE = 5 * 1024 * 1024
+const MAX_PATIENT_PHOTO_SIZE = MAX_IMAGE_UPLOAD_BYTES
 const ALLOWED_PATIENT_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
 
 async function requireAdmin() {
@@ -175,7 +176,7 @@ export async function POST(request: Request) {
     }
     if (!ALLOWED_PATIENT_PHOTO_TYPES.has(photo.type) || photo.size > MAX_PATIENT_PHOTO_SIZE) {
       return NextResponse.json(
-        { success: false, error: "Upload a JPEG, PNG, or WebP photo no larger than 5 MB." },
+        { success: false, error: "Patient photos must be 100 KB or smaller." },
         { status: 400 },
       )
     }

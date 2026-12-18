@@ -3,9 +3,10 @@ import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../../access"
 import { writeAuditLog } from "../../../audit/write"
+import { MAX_IMAGE_UPLOAD_BYTES } from "@/app/lib/image-upload"
 
 const bucket = "patient-xrays"
-const maxFileSize = 10 * 1024 * 1024
+const maxFileSize = MAX_IMAGE_UPLOAD_BYTES
 const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"])
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -40,7 +41,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const formData = await request.formData()
     const file = formData.get("image")
     if (!(file instanceof File) || file.size === 0 || !imageTypes.has(file.type) || file.size > maxFileSize) {
-      return NextResponse.json({ success: false, error: "Choose a JPEG, PNG, or WebP X-ray image up to 10 MB." }, { status: 400 })
+      return NextResponse.json({ success: false, error: "X-ray images must be 100 KB or smaller." }, { status: 400 })
     }
     const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id, name, branch").eq("id", id).maybeSingle()
     if (patientError) throw patientError

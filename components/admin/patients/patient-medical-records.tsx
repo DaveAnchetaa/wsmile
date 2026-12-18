@@ -5,12 +5,14 @@ import Image from "next/image"
 import { format } from "date-fns"
 import { AlertTriangle, Loader2, Trash2, Upload } from "lucide-react"
 import { toast } from "sonner"
+import { compressImageToUploadLimit } from "@/app/lib/image-upload"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 
 type MedicalAlert = { id: string; label: string; severity: string; value: string; created_at: string }
 type PatientXray = { id: string; file_name: string; created_at: string; image_url: string }
@@ -31,6 +33,7 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
   const [isSavingAlert, setIsSavingAlert] = useState(false)
   const [isUploadingXray, setIsUploadingXray] = useState(false)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [xrayToDelete, setXrayToDelete] = useState<PatientXray | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -104,8 +107,9 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
     }
     setIsUploadingXray(true)
     try {
+      const compressedXray = await compressImageToUploadLimit(xrayFile)
       const formData = new FormData()
-      formData.set("image", xrayFile)
+      formData.set("image", compressedXray)
       const response = await fetch(`/api/admin/patient/${encodeURIComponent(patientId)}/xrays`, { method: "POST", body: formData })
       const result = await response.json()
       if (!response.ok || !result.xray) throw new Error(result.error || "Unable to upload X-ray image.")
@@ -121,13 +125,14 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
   }
 
   async function deleteXray(xray: PatientXray) {
-    if (!window.confirm(`Delete ${xray.file_name}? This cannot be undone.`)) return
+    if (deletingId) return
     setDeletingId(xray.id)
     try {
       const response = await fetch(`/api/admin/patient/${encodeURIComponent(patientId)}/xrays/${encodeURIComponent(xray.id)}`, { method: "DELETE" })
       const result = await response.json()
       if (!response.ok || !result.success) throw new Error(result.error || "Unable to delete X-ray image.")
       setXrays((current) => current.filter((item) => item.id !== xray.id))
+      setXrayToDelete(null)
       toast.success("X-ray image deleted.")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to delete X-ray image.")
@@ -195,7 +200,7 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
               <Input ref={fileInputRef} id="patient-xray-file" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setXrayFile(event.target.files?.[0] ?? null)} />
             </div>
             <Button type="submit" className="w-full sm:row-start-1 sm:mb-0 sm:w-auto sm:self-end" disabled={!xrayFile || isUploadingXray}><Upload className="size-4" />{isUploadingXray ? "Uploading…" : "Upload"}</Button>
-            <p className="text-xs text-muted-foreground sm:col-span-2 sm:row-start-2">JPEG, PNG, or WebP, up to 10 MB.</p>
+            <p className="text-xs text-muted-foreground sm:col-span-2 sm:row-start-2">JPEG, PNG, or WebP. Images are compressed to 100 KB before upload.</p>
           </form>
           {isLoading ? <p className="py-4 text-center text-sm text-muted-foreground"><Loader2 className="mr-2 inline size-4 animate-spin" />Loading X-rays…</p>
             : xrays.length === 0 ? <p className="rounded-lg border border-dashed border-border p-5 text-center text-sm text-muted-foreground">No X-ray images uploaded.</p>
@@ -208,14 +213,31 @@ export function PatientMedicalRecords({ patientId }: { patientId: string }) {
                       </div>
                       <div className="p-2"><p className="truncate text-xs font-medium">{xray.file_name}</p><p className="mt-1 text-xs text-muted-foreground">{format(new Date(xray.created_at), "MMM d, yyyy")}</p></div>
                     </a>
-                    <Button type="button" variant="destructive" size="icon-sm" className="absolute right-2 top-2 opacity-100 shadow sm:opacity-0 sm:group-hover:opacity-100" aria-label={`Delete X-ray ${xray.file_name}`} onClick={() => void deleteXray(xray)} disabled={deletingId !== null}>
-                      {deletingId === xray.id ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4" />}
+                    <Button type="button" size="icon-sm" className="absolute right-2 top-2 border border-white bg-[#681D35] text-white opacity-100 shadow-md ring-1 ring-black/20 transition-opacity hover:bg-[#51152B] focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-[#681D35] focus-visible:ring-offset-2 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100" aria-label={`Delete X-ray ${xray.file_name}`} title="Delete X-ray" onClick={() => setXrayToDelete(xray)} disabled={deletingId !== null}>
+                      {deletingId === xray.id ? <Loader2 className="size-4 animate-spin" /> : <Trash2 className="size-4 stroke-[2.5]" />}
                     </Button>
                   </div>
                 ))}
               </div>}
         </div>
       </Card>
+
+      <Dialog open={xrayToDelete !== null} onOpenChange={(open) => { if (!open && !deletingId) setXrayToDelete(null) }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete X-ray image?</DialogTitle>
+            <DialogDescription>
+              This will permanently delete {xrayToDelete?.file_name || "this X-ray image"} from the patient record.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => setXrayToDelete(null)} disabled={deletingId !== null}>Cancel</Button>
+            <Button type="button" variant="destructive" onClick={() => xrayToDelete && void deleteXray(xrayToDelete)} disabled={!xrayToDelete || deletingId !== null}>
+              {deletingId === xrayToDelete?.id ? "Deleting…" : "Delete X-ray"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
