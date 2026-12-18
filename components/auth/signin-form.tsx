@@ -9,6 +9,7 @@ import React, { useEffect, useState } from "react"
 import StackIcon from "tech-stack-icons"
 import { UseAuthStore } from "@/app/state/use-auth-store"
 import Link from "next/link"
+import { BrandMark } from "@/components/brand-mark"
 
 const lightThemeClasses = "[--background:#ffffff] [--foreground:#171717] [--card:#ffffff] [--card-foreground:#171717] [--popover:#ffffff] [--popover-foreground:#171717] [--primary:oklch(0.43_0.14_15)] [--primary-foreground:oklch(0.985_0_0)] [--secondary:#f4f4f5] [--secondary-foreground:#27272a] [--muted:#f4f4f5] [--muted-foreground:#71717a] [--accent:oklch(0.96_0.025_15)] [--accent-foreground:oklch(0.36_0.13_15)] [--destructive:oklch(0.43_0.14_15)] [--border:#e4e4e7] [--input:#e4e4e7] [--ring:oklch(0.52_0.14_15)]"
 
@@ -52,6 +53,7 @@ export function SigninForm({
           <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-black/20 to-transparent" />
 
           <div className="absolute bottom-10 left-10 right-10">
+            <BrandMark className="mb-4 size-11 rounded-xl shadow-lg" />
             <span className="text-2xl font-bold tracking-wide text-white">
               White<span className="text-primary">Smile</span>
             </span>
