@@ -1,5 +1,5 @@
 {
-  "id": "2229ad6a-9332-49a0-aa7d-6970fd547086",
+  "id": "294bf8b7-d406-46de-8109-964f73b5a31d",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -126,8 +126,151 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.appointment": {
-      "name": "appointment",
+    "public.audit_logs": {
+      "name": "audit_logs",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "performed_by": {
+          "name": "performed_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "action": {
+          "name": "action",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "resource": {
+          "name": "resource",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "record_id": {
+          "name": "record_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "record_name": {
+          "name": "record_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "branch": {
+          "name": "branch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
+        "details": {
+          "name": "details",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "audit_logs_created_at_idx": {
+          "name": "audit_logs_created_at_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "audit_logs_performed_by_idx": {
+          "name": "audit_logs_performed_by_idx",
+          "columns": [
+            {
+              "expression": "performed_by",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "audit_logs_resource_idx": {
+          "name": "audit_logs_resource_idx",
+          "columns": [
+            {
+              "expression": "resource",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "record_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "audit_logs_performed_by_user_id_fk": {
+          "name": "audit_logs_performed_by_user_id_fk",
+          "tableFrom": "audit_logs",
+          "tableTo": "user",
+          "columnsFrom": [
+            "performed_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.clinic_appointment": {
+      "name": "clinic_appointment",
       "schema": "",
       "columns": {
         "id": {
@@ -136,8 +279,14 @@
           "primaryKey": true,
           "notNull": true
         },
-        "patient_id": {
-          "name": "patient_id",
+        "clinic_patient_id": {
+          "name": "clinic_patient_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "dentist_id": {
+          "name": "dentist_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
@@ -146,19 +295,13 @@
           "name": "appointment_date",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "treatment": {
           "name": "treatment",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
-        },
-        "method": {
-          "name": "method",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "status": {
           "name": "status",
@@ -174,109 +317,18 @@
           "notNull": true,
           "default": "'routine'"
         },
-        "symptoms": {
-          "name": "symptoms",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "doctor": {
-          "name": "doctor",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "branch": {
           "name": "branch",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "appointment_patient_id_user_id_fk": {
-          "name": "appointment_patient_id_user_id_fk",
-          "tableFrom": "appointment",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "appointment_doctor_user_id_fk": {
-          "name": "appointment_doctor_user_id_fk",
-          "tableFrom": "appointment",
-          "tableTo": "user",
-          "columnsFrom": [
-            "doctor"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.audit": {
-      "name": "audit",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "performed_by": {
-          "name": "performed_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "patient_id": {
-          "name": "patient_id",
+        "created_by": {
+          "name": "created_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "status": {
-          "name": "status",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'normal'"
-        },
-        "action": {
-          "name": "action",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -292,14 +344,57 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "clinic_appointment_patient_date_idx": {
+          "name": "clinic_appointment_patient_date_idx",
+          "columns": [
+            {
+              "expression": "clinic_patient_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "appointment_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "clinic_appointment_dentist_date_idx": {
+          "name": "clinic_appointment_dentist_date_idx",
+          "columns": [
+            {
+              "expression": "dentist_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "appointment_date",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "audit_performed_by_user_id_fk": {
-          "name": "audit_performed_by_user_id_fk",
-          "tableFrom": "audit",
-          "tableTo": "user",
+        "clinic_appointment_clinic_patient_id_clinic_patient_id_fk": {
+          "name": "clinic_appointment_clinic_patient_id_clinic_patient_id_fk",
+          "tableFrom": "clinic_appointment",
+          "tableTo": "clinic_patient",
           "columnsFrom": [
-            "performed_by"
+            "clinic_patient_id"
           ],
           "columnsTo": [
             "id"
@@ -307,17 +402,30 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "audit_patient_id_user_id_fk": {
-          "name": "audit_patient_id_user_id_fk",
-          "tableFrom": "audit",
+        "clinic_appointment_dentist_id_user_id_fk": {
+          "name": "clinic_appointment_dentist_id_user_id_fk",
+          "tableFrom": "clinic_appointment",
           "tableTo": "user",
           "columnsFrom": [
-            "patient_id"
+            "dentist_id"
           ],
           "columnsTo": [
             "id"
           ],
-          "onDelete": "cascade",
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        },
+        "clinic_appointment_created_by_user_id_fk": {
+          "name": "clinic_appointment_created_by_user_id_fk",
+          "tableFrom": "clinic_appointment",
+          "tableTo": "user",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },
@@ -327,20 +435,14 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.billing": {
-      "name": "billing",
+    "public.clinic_billing": {
+      "name": "clinic_billing",
       "schema": "",
       "columns": {
         "id": {
           "name": "id",
           "type": "text",
           "primaryKey": true,
-          "notNull": true
-        },
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": false,
           "notNull": true
         },
         "appointment_id": {
@@ -351,7 +453,7 @@
         },
         "bill": {
           "name": "bill",
-          "type": "text",
+          "type": "numeric(12, 2)",
           "primaryKey": false,
           "notNull": false
         },
@@ -366,13 +468,8 @@
           "name": "payment_method",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
-        },
-        "paid_at": {
-          "name": "paid_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "'unpaid'"
         },
         "created_at": {
           "name": "created_at",
@@ -389,25 +486,28 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "clinic_billing_status_idx": {
+          "name": "clinic_billing_status_idx",
+          "columns": [
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {
-        "billing_patient_id_user_id_fk": {
-          "name": "billing_patient_id_user_id_fk",
-          "tableFrom": "billing",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "billing_appointment_id_appointment_id_fk": {
-          "name": "billing_appointment_id_appointment_id_fk",
-          "tableFrom": "billing",
-          "tableTo": "appointment",
+        "clinic_billing_appointment_id_clinic_appointment_id_fk": {
+          "name": "clinic_billing_appointment_id_clinic_appointment_id_fk",
+          "tableFrom": "clinic_billing",
+          "tableTo": "clinic_appointment",
           "columnsFrom": [
             "appointment_id"
           ],
@@ -419,13 +519,21 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "clinic_billing_appointment_id_unique": {
+          "name": "clinic_billing_appointment_id_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "appointment_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "public.chat_conversation": {
-      "name": "chat_conversation",
+    "public.clinic_patient": {
+      "name": "clinic_patient",
       "schema": "",
       "columns": {
         "id": {
@@ -434,35 +542,60 @@
           "primaryKey": true,
           "notNull": true
         },
-        "doctor_id": {
-          "name": "doctor_id",
+        "name": {
+          "name": "name",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_message": {
-          "name": "last_message",
+        "email": {
+          "name": "email",
           "type": "text",
           "primaryKey": false,
           "notNull": false
         },
-        "last_message_at": {
-          "name": "last_message_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "last_sender_id": {
-          "name": "last_sender_id",
+        "phone": {
+          "name": "phone",
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "birthdate": {
+          "name": "birthdate",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sex": {
+          "name": "sex",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "occupation": {
+          "name": "occupation",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "civil_status": {
+          "name": "civil_status",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "photo_path": {
+          "name": "photo_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "branch": {
+          "name": "branch",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'sm'"
         },
         "created_at": {
           "name": "created_at",
@@ -480,11 +613,11 @@
         }
       },
       "indexes": {
-        "chat_conversation_doctor_id_idx": {
-          "name": "chat_conversation_doctor_id_idx",
+        "clinic_patient_name_idx": {
+          "name": "clinic_patient_name_idx",
           "columns": [
             {
-              "expression": "doctor_id",
+              "expression": "name",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -494,12 +627,78 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.clinic_patient_medical_alert": {
+      "name": "clinic_patient_medical_alert",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
         },
-        "chat_conversation_patient_id_idx": {
-          "name": "chat_conversation_patient_id_idx",
+        "clinic_patient_id": {
+          "name": "clinic_patient_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Medical alert'"
+        },
+        "severity": {
+          "name": "severity",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'important'"
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "clinic_patient_medical_alert_patient_idx": {
+          "name": "clinic_patient_medical_alert_patient_idx",
           "columns": [
             {
-              "expression": "patient_id",
+              "expression": "clinic_patient_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -512,12 +711,12 @@
         }
       },
       "foreignKeys": {
-        "chat_conversation_doctor_id_user_id_fk": {
-          "name": "chat_conversation_doctor_id_user_id_fk",
-          "tableFrom": "chat_conversation",
-          "tableTo": "user",
+        "clinic_patient_medical_alert_clinic_patient_id_clinic_patient_id_fk": {
+          "name": "clinic_patient_medical_alert_clinic_patient_id_clinic_patient_id_fk",
+          "tableFrom": "clinic_patient_medical_alert",
+          "tableTo": "clinic_patient",
           "columnsFrom": [
-            "doctor_id"
+            "clinic_patient_id"
           ],
           "columnsTo": [
             "id"
@@ -525,12 +724,92 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "chat_conversation_patient_id_user_id_fk": {
-          "name": "chat_conversation_patient_id_user_id_fk",
-          "tableFrom": "chat_conversation",
+        "clinic_patient_medical_alert_created_by_user_id_fk": {
+          "name": "clinic_patient_medical_alert_created_by_user_id_fk",
+          "tableFrom": "clinic_patient_medical_alert",
           "tableTo": "user",
           "columnsFrom": [
-            "patient_id"
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.clinic_patient_xray": {
+      "name": "clinic_patient_xray",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "clinic_patient_id": {
+          "name": "clinic_patient_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "uploaded_by": {
+          "name": "uploaded_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "file_name": {
+          "name": "file_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "storage_path": {
+          "name": "storage_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "clinic_patient_xray_patient_idx": {
+          "name": "clinic_patient_xray_patient_idx",
+          "columns": [
+            {
+              "expression": "clinic_patient_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "clinic_patient_xray_clinic_patient_id_clinic_patient_id_fk": {
+          "name": "clinic_patient_xray_clinic_patient_id_clinic_patient_id_fk",
+          "tableFrom": "clinic_patient_xray",
+          "tableTo": "clinic_patient",
+          "columnsFrom": [
+            "clinic_patient_id"
           ],
           "columnsTo": [
             "id"
@@ -538,12 +817,12 @@
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
-        "chat_conversation_last_sender_id_user_id_fk": {
-          "name": "chat_conversation_last_sender_id_user_id_fk",
-          "tableFrom": "chat_conversation",
+        "clinic_patient_xray_uploaded_by_user_id_fk": {
+          "name": "clinic_patient_xray_uploaded_by_user_id_fk",
+          "tableFrom": "clinic_patient_xray",
           "tableTo": "user",
           "columnsFrom": [
-            "last_sender_id"
+            "uploaded_by"
           ],
           "columnsTo": [
             "id"
@@ -554,215 +833,14 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "chat_conversation_doctor_patient_unique": {
-          "name": "chat_conversation_doctor_patient_unique",
+        "clinic_patient_xray_storage_path_unique": {
+          "name": "clinic_patient_xray_storage_path_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "doctor_id",
-            "patient_id"
+            "storage_path"
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.chat_message": {
-      "name": "chat_message",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "sender_id": {
-          "name": "sender_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "content": {
-          "name": "content",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "attachment_path": {
-          "name": "attachment_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attachment_name": {
-          "name": "attachment_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attachment_type": {
-          "name": "attachment_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "client_message_id": {
-          "name": "client_message_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "reactions": {
-          "name": "reactions",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'[]'::jsonb"
-        },
-        "is_deleted": {
-          "name": "is_deleted",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "edited_at": {
-          "name": "edited_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "chat_message_conversation_created_idx": {
-          "name": "chat_message_conversation_created_idx",
-          "columns": [
-            {
-              "expression": "conversation_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "chat_message_conversation_id_chat_conversation_id_fk": {
-          "name": "chat_message_conversation_id_chat_conversation_id_fk",
-          "tableFrom": "chat_message",
-          "tableTo": "chat_conversation",
-          "columnsFrom": [
-            "conversation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "chat_message_sender_id_user_id_fk": {
-          "name": "chat_message_sender_id_user_id_fk",
-          "tableFrom": "chat_message",
-          "tableTo": "user",
-          "columnsFrom": [
-            "sender_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "chat_message_conversation_client_message_unique": {
-          "name": "chat_message_conversation_client_message_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "conversation_id",
-            "client_message_id"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.chat_typing_status": {
-      "name": "chat_typing_status",
-      "schema": "",
-      "columns": {
-        "conversation_id": {
-          "name": "conversation_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "doctor_typing": {
-          "name": "doctor_typing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "patient_typing": {
-          "name": "patient_typing",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "chat_typing_status_conversation_id_chat_conversation_id_fk": {
-          "name": "chat_typing_status_conversation_id_chat_conversation_id_fk",
-          "tableFrom": "chat_typing_status",
-          "tableTo": "chat_conversation",
-          "columnsFrom": [
-            "conversation_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -781,7 +859,13 @@
           "name": "patient_id",
           "type": "text",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
+        },
+        "clinic_patient_id": {
+          "name": "clinic_patient_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "tooth_number": {
           "name": "tooth_number",
@@ -837,6 +921,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "dental_chart_clinic_patient_id_idx": {
+          "name": "dental_chart_clinic_patient_id_idx",
+          "columns": [
+            {
+              "expression": "clinic_patient_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -851,6 +950,19 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "dental_chart_clinic_patient_id_clinic_patient_id_fk": {
+          "name": "dental_chart_clinic_patient_id_clinic_patient_id_fk",
+          "tableFrom": "dental_chart",
+          "tableTo": "clinic_patient",
+          "columnsFrom": [
+            "clinic_patient_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
           "onUpdate": "no action"
         },
         "dental_chart_updated_by_user_id_fk": {
@@ -877,10 +989,24 @@
             "tooth_number",
             "surface"
           ]
+        },
+        "dental_chart_clinic_patient_tooth_surface_unique": {
+          "name": "dental_chart_clinic_patient_tooth_surface_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "clinic_patient_id",
+            "tooth_number",
+            "surface"
+          ]
         }
       },
       "policies": {},
-      "checkConstraints": {},
+      "checkConstraints": {
+        "dental_chart_single_patient_source_check": {
+          "name": "dental_chart_single_patient_source_check",
+          "value": "(\"dental_chart\".\"patient_id\" IS NOT NULL AND \"dental_chart\".\"clinic_patient_id\" IS NULL) OR (\"dental_chart\".\"patient_id\" IS NULL AND \"dental_chart\".\"clinic_patient_id\" IS NOT NULL)"
+        }
+      },
       "isRLSEnabled": false
     },
     "public.inventory": {
@@ -960,7 +1086,23 @@
           "default": "now()"
         }
       },
-      "indexes": {},
+      "indexes": {
+        "inventory_branch_idx": {
+          "name": "inventory_branch_idx",
+          "columns": [
+            {
+              "expression": "branch",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
       "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
@@ -1040,100 +1182,18 @@
           "default": "now()"
         }
       },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.notification": {
-      "name": "notification",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()::text"
-        },
-        "recipient_id": {
-          "name": "recipient_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "appointment_id": {
-          "name": "appointment_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "notification_type": {
-          "name": "notification_type",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'appointment_reminder'"
-        },
-        "title": {
-          "name": "title",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "message": {
-          "name": "message",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "appointment_date": {
-          "name": "appointment_date",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "scheduled_for": {
-          "name": "scheduled_for",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "read_at": {
-          "name": "read_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "email_sent_at": {
-          "name": "email_sent_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
       "indexes": {
-        "notification_recipient_scheduled_idx": {
-          "name": "notification_recipient_scheduled_idx",
+        "inventory_order_branch_status_idx": {
+          "name": "inventory_order_branch_status_idx",
           "columns": [
             {
-              "expression": "recipient_id",
+              "expression": "branch",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
             },
             {
-              "expression": "scheduled_for",
+              "expression": "status",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1145,46 +1205,9 @@
           "with": {}
         }
       },
-      "foreignKeys": {
-        "notification_recipient_id_user_id_fk": {
-          "name": "notification_recipient_id_user_id_fk",
-          "tableFrom": "notification",
-          "tableTo": "user",
-          "columnsFrom": [
-            "recipient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "notification_appointment_id_appointment_id_fk": {
-          "name": "notification_appointment_id_appointment_id_fk",
-          "tableFrom": "notification",
-          "tableTo": "appointment",
-          "columnsFrom": [
-            "appointment_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "notification_appointment_recipient_type_unique": {
-          "name": "notification_appointment_recipient_type_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "appointment_id",
-            "recipient_id",
-            "notification_type"
-          ]
-        }
-      },
+      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -1279,612 +1302,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.patient_chart_explanation": {
-      "name": "patient_chart_explanation",
-      "schema": "",
-      "columns": {
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "content": {
-          "name": "content",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "patient_chart_explanation_patient_id_user_id_fk": {
-          "name": "patient_chart_explanation_patient_id_user_id_fk",
-          "tableFrom": "patient_chart_explanation",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "patient_chart_explanation_updated_by_user_id_fk": {
-          "name": "patient_chart_explanation_updated_by_user_id_fk",
-          "tableFrom": "patient_chart_explanation",
-          "tableTo": "user",
-          "columnsFrom": [
-            "updated_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.patient_form_acceptance": {
-      "name": "patient_form_acceptance",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_key": {
-          "name": "document_key",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "document_version": {
-          "name": "document_version",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "procedure_name": {
-          "name": "procedure_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "''"
-        },
-        "signed_name": {
-          "name": "signed_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "accepted_at": {
-          "name": "accepted_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "patient_form_acceptance_patient_id_idx": {
-          "name": "patient_form_acceptance_patient_id_idx",
-          "columns": [
-            {
-              "expression": "patient_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "patient_form_acceptance_patient_id_user_id_fk": {
-          "name": "patient_form_acceptance_patient_id_user_id_fk",
-          "tableFrom": "patient_form_acceptance",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "patient_form_acceptance_patient_doc_version_procedure_unique": {
-          "name": "patient_form_acceptance_patient_doc_version_procedure_unique",
-          "nullsNotDistinct": false,
-          "columns": [
-            "patient_id",
-            "document_key",
-            "document_version",
-            "procedure_name"
-          ]
-        }
-      },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.patient_medical_alert": {
-      "name": "patient_medical_alert",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "label": {
-          "name": "label",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "severity": {
-          "name": "severity",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'important'"
-        },
-        "value": {
-          "name": "value",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "patient_medical_alert_patient_id_idx": {
-          "name": "patient_medical_alert_patient_id_idx",
-          "columns": [
-            {
-              "expression": "patient_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "patient_medical_alert_patient_id_user_id_fk": {
-          "name": "patient_medical_alert_patient_id_user_id_fk",
-          "tableFrom": "patient_medical_alert",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "patient_medical_alert_created_by_user_id_fk": {
-          "name": "patient_medical_alert_created_by_user_id_fk",
-          "tableFrom": "patient_medical_alert",
-          "tableTo": "user",
-          "columnsFrom": [
-            "created_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.patient_note": {
-      "name": "patient_note",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "doctor_id": {
-          "name": "doctor_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "content": {
-          "name": "content",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "patient_note_patient_id_idx": {
-          "name": "patient_note_patient_id_idx",
-          "columns": [
-            {
-              "expression": "patient_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "patient_note_patient_id_user_id_fk": {
-          "name": "patient_note_patient_id_user_id_fk",
-          "tableFrom": "patient_note",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "patient_note_doctor_id_user_id_fk": {
-          "name": "patient_note_doctor_id_user_id_fk",
-          "tableFrom": "patient_note",
-          "tableTo": "user",
-          "columnsFrom": [
-            "doctor_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.patient_risk_assessment": {
-      "name": "patient_risk_assessment",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "assessed_by": {
-          "name": "assessed_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cambra_risk": {
-          "name": "cambra_risk",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pembra_risk": {
-          "name": "pembra_risk",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "overall_risk": {
-          "name": "overall_risk",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cambra_findings": {
-          "name": "cambra_findings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "pembra_findings": {
-          "name": "pembra_findings",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recommendations": {
-          "name": "recommendations",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "clinician_notes": {
-          "name": "clinician_notes",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "published": {
-          "name": "published",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "ruleset": {
-          "name": "ruleset",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'clinic-v1'"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "patient_risk_assessment_patient_created_idx": {
-          "name": "patient_risk_assessment_patient_created_idx",
-          "columns": [
-            {
-              "expression": "patient_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "created_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "patient_risk_assessment_patient_id_user_id_fk": {
-          "name": "patient_risk_assessment_patient_id_user_id_fk",
-          "tableFrom": "patient_risk_assessment",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "patient_risk_assessment_assessed_by_user_id_fk": {
-          "name": "patient_risk_assessment_assessed_by_user_id_fk",
-          "tableFrom": "patient_risk_assessment",
-          "tableTo": "user",
-          "columnsFrom": [
-            "assessed_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.patient_xray": {
-      "name": "patient_xray",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "text",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "patient_id": {
-          "name": "patient_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "uploaded_by": {
-          "name": "uploaded_by",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "file_name": {
-          "name": "file_name",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "image_url": {
-          "name": "image_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "storage_path": {
-          "name": "storage_path",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {
-        "patient_xray_patient_id_idx": {
-          "name": "patient_xray_patient_id_idx",
-          "columns": [
-            {
-              "expression": "patient_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "patient_xray_patient_id_user_id_fk": {
-          "name": "patient_xray_patient_id_user_id_fk",
-          "tableFrom": "patient_xray",
-          "tableTo": "user",
-          "columnsFrom": [
-            "patient_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "patient_xray_uploaded_by_user_id_fk": {
-          "name": "patient_xray_uploaded_by_user_id_fk",
-          "tableFrom": "patient_xray",
-          "tableTo": "user",
-          "columnsFrom": [
-            "uploaded_by"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -2064,8 +1481,7 @@
           "name": "role",
           "type": "text",
           "primaryKey": false,
-          "notNull": false,
-          "default": "'patient'"
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",

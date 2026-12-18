@@ -1,1 +1,0 @@
-ALTER TABLE "clinic_patient" ADD COLUMN "branch" text DEFAULT 'sm' NOT NULL;
