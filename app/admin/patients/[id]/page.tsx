@@ -78,17 +78,6 @@ type PatientAppointment = {
 
 const treatments = ["Checkup / Clean", "Consultation", "Orthodontics", "Surgery / Implant"]
 const appointmentStatusOptions = ["pending", "confirmed", "in_progress", "completed", "cancelled", "rescheduled", "no_show"]
-const appointmentTimes = Array.from({ length: 25 }, (_, index) => {
-  const minutes = 7 * 60 + index * 30
-  const hours = Math.floor(minutes / 60)
-  const minute = minutes % 60
-  const hour12 = hours % 12 || 12
-  return {
-    value: `${String(hours).padStart(2, "0")}:${String(minute).padStart(2, "0")}`,
-    label: `${hour12}:${String(minute).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`,
-  }
-})
-
 const statusClass: Record<string, string> = {
   pending: "border-amber-200 bg-amber-50 text-amber-800",
   confirmed: "border-emerald-200 bg-emerald-50 text-emerald-800",
@@ -669,14 +658,13 @@ export default function StandalonePatientProfilePage() {
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="appointment-time">Start time</Label>
-                        <Select value={appointmentTime} onValueChange={setAppointmentTime}>
-                          <SelectTrigger id="appointment-time" className="w-full"><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {appointmentTimes.map((time) => (
-                              <SelectItem key={time.value} value={time.value}>{time.label}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Input
+                          id="appointment-time"
+                          type="time"
+                          value={appointmentTime}
+                          onChange={(event) => setAppointmentTime(event.target.value)}
+                          required
+                        />
                       </div>
                     </div>
 
@@ -684,9 +672,6 @@ export default function StandalonePatientProfilePage() {
                     <Button type="submit" className="w-full" disabled={isBooking || dentists.length === 0}>
                       {isBooking ? "Scheduling…" : "Schedule appointment"}
                     </Button>
-                    <p className="text-center text-xs text-muted-foreground">
-                      Clinic hours: 7:00 AM–7:00 PM
-                    </p>
                   </form>
                 </Card>
               </div>
