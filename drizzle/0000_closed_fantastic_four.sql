@@ -30,7 +30,8 @@ CREATE TABLE "audit_logs" (
 CREATE TABLE "clinic_appointment" (
 	"id" text PRIMARY KEY NOT NULL,
 	"clinic_patient_id" text NOT NULL,
-	"dentist_id" text NOT NULL,
+	"dentist_id" text,
+	"dentist_name" text NOT NULL,
 	"appointment_date" timestamp with time zone NOT NULL,
 	"treatment" text NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
@@ -182,7 +183,6 @@ CREATE TABLE "verification" (
 ALTER TABLE "account" ADD CONSTRAINT "account_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "audit_logs" ADD CONSTRAINT "audit_logs_performed_by_user_id_fk" FOREIGN KEY ("performed_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "clinic_appointment" ADD CONSTRAINT "clinic_appointment_clinic_patient_id_clinic_patient_id_fk" FOREIGN KEY ("clinic_patient_id") REFERENCES "public"."clinic_patient"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "clinic_appointment" ADD CONSTRAINT "clinic_appointment_dentist_id_user_id_fk" FOREIGN KEY ("dentist_id") REFERENCES "public"."user"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "clinic_appointment" ADD CONSTRAINT "clinic_appointment_created_by_user_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "clinic_billing" ADD CONSTRAINT "clinic_billing_appointment_id_clinic_appointment_id_fk" FOREIGN KEY ("appointment_id") REFERENCES "public"."clinic_appointment"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "clinic_patient_medical_alert" ADD CONSTRAINT "clinic_patient_medical_alert_clinic_patient_id_clinic_patient_id_fk" FOREIGN KEY ("clinic_patient_id") REFERENCES "public"."clinic_patient"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -199,7 +199,7 @@ CREATE INDEX "audit_logs_created_at_idx" ON "audit_logs" USING btree ("created_a
 CREATE INDEX "audit_logs_performed_by_idx" ON "audit_logs" USING btree ("performed_by");--> statement-breakpoint
 CREATE INDEX "audit_logs_resource_idx" ON "audit_logs" USING btree ("resource","record_id");--> statement-breakpoint
 CREATE INDEX "clinic_appointment_patient_date_idx" ON "clinic_appointment" USING btree ("clinic_patient_id","appointment_date");--> statement-breakpoint
-CREATE INDEX "clinic_appointment_dentist_date_idx" ON "clinic_appointment" USING btree ("dentist_id","appointment_date");--> statement-breakpoint
+CREATE INDEX "clinic_appointment_dentist_date_idx" ON "clinic_appointment" USING btree ("dentist_name","appointment_date");--> statement-breakpoint
 CREATE INDEX "clinic_billing_status_idx" ON "clinic_billing" USING btree ("status");--> statement-breakpoint
 CREATE INDEX "clinic_patient_name_idx" ON "clinic_patient" USING btree ("name");--> statement-breakpoint
 CREATE INDEX "clinic_patient_medical_alert_patient_idx" ON "clinic_patient_medical_alert" USING btree ("clinic_patient_id");--> statement-breakpoint

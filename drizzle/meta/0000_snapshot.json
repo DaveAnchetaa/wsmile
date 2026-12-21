@@ -1,5 +1,5 @@
 {
-  "id": "294bf8b7-d406-46de-8109-964f73b5a31d",
+  "id": "f534b629-00b8-44f8-8141-8dca5546fddc",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -289,6 +289,12 @@
           "name": "dentist_id",
           "type": "text",
           "primaryKey": false,
+          "notNull": false
+        },
+        "dentist_name": {
+          "name": "dentist_name",
+          "type": "text",
+          "primaryKey": false,
           "notNull": true
         },
         "appointment_date": {
@@ -370,7 +376,7 @@
           "name": "clinic_appointment_dentist_date_idx",
           "columns": [
             {
-              "expression": "dentist_id",
+              "expression": "dentist_name",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -400,19 +406,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "clinic_appointment_dentist_id_user_id_fk": {
-          "name": "clinic_appointment_dentist_id_user_id_fk",
-          "tableFrom": "clinic_appointment",
-          "tableTo": "user",
-          "columnsFrom": [
-            "dentist_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "restrict",
           "onUpdate": "no action"
         },
         "clinic_appointment_created_by_user_id_fk": {
