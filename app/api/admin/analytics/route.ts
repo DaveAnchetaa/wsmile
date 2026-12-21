@@ -5,7 +5,7 @@ import { supabaseAdmin } from "@/utils/supabase/server"
 type Visit = {
   id: string
   clinic_patient_id: string
-  dentist_id: string
+  dentist_name: string
   treatment: string
   appointment_date: string
   status: string
@@ -56,9 +56,9 @@ export async function GET(request: NextRequest) {
     const previousEndIso = previousEnd.toISOString()
 
     const [{ data: currentVisits, error: currentVisitsError }, { data: previousVisits, error: previousVisitsError }, { data: patientRows, error: patientError }, { data: currentInvoices, error: currentInvoicesError }, { data: previousInvoices, error: previousInvoicesError }] = await Promise.all([
-      supabaseAdmin.from("clinic_appointment").select("id, clinic_patient_id, dentist_id, treatment, appointment_date, status, branch")
+      supabaseAdmin.from("clinic_appointment").select("id, clinic_patient_id, dentist_name, treatment, appointment_date, status, branch")
         .eq("branch", branch).gte("appointment_date", currentStartIso).lte("appointment_date", nowIso),
-      supabaseAdmin.from("clinic_appointment").select("id, clinic_patient_id, dentist_id, treatment, appointment_date, status, branch")
+      supabaseAdmin.from("clinic_appointment").select("id, clinic_patient_id, dentist_name, treatment, appointment_date, status, branch")
         .eq("branch", branch).gte("appointment_date", previousStartIso).lte("appointment_date", previousEndIso),
       supabaseAdmin.from("clinic_patient").select("id, birthdate").eq("branch", branch),
       supabaseAdmin.from("clinic_billing").select("appointment_id, bill, updated_at").eq("status", "paid").gte("updated_at", currentStartIso).lte("updated_at", nowIso),
@@ -131,15 +131,10 @@ export async function GET(request: NextRequest) {
     }
     const treatmentPopularity = [...treatments.entries()].map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value).slice(0, 6)
 
-    const dentistIds = [...new Set(visits.map((visit) => visit.dentist_id))]
-    const { data: dentistRows, error: dentistError } = dentistIds.length
-      ? await supabaseAdmin.from("user").select("id, name, image").in("id", dentistIds)
-      : { data: [], error: null }
-    if (dentistError) throw dentistError
-    const clinicalPerformance = (dentistRows ?? []).map((dentist) => {
-      const assigned = visits.filter((visit) => visit.dentist_id === dentist.id && !["cancelled", "no_show"].includes(visit.status))
+    const clinicalPerformance = [...new Set(visits.map((visit) => visit.dentist_name))].map((name) => {
+      const assigned = visits.filter((visit) => visit.dentist_name === name && !["cancelled", "no_show"].includes(visit.status))
       const completed = assigned.filter((visit) => visit.status === "completed").length
-      return { name: dentist.name, image: dentist.image, completed, total: assigned.length, percent: assigned.length ? completed / assigned.length * 100 : 0 }
+      return { name, image: null, completed, total: assigned.length, percent: assigned.length ? completed / assigned.length * 100 : 0 }
     }).sort((a, b) => b.percent - a.percent || b.completed - a.completed).slice(0, 5)
 
     const currentActive = new Set(eligible(visits).map((visit) => visit.clinic_patient_id)).size

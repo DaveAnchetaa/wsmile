@@ -42,13 +42,13 @@ const patients = [
 ] as const
 
 const appointments = [
-  { id: "seed-appointment-yesterday", patient: patients[0], dentistId: demoUsers[1].id, day: -1, hour: 9, treatment: "Dental cleaning", status: "completed", priority: "routine", bill: "1800.00", billingStatus: "paid", paymentMethod: "cash" },
-  { id: "seed-appointment-tomorrow-ava", patient: patients[0], dentistId: demoUsers[1].id, day: 1, hour: 9, treatment: "Routine check-up", status: "confirmed", priority: "routine", bill: "1200.00", billingStatus: "pending", paymentMethod: "unpaid" },
-  { id: "seed-appointment-tomorrow-noah", patient: patients[1], dentistId: demoUsers[2].id, day: 1, hour: 10, treatment: "Orthodontic adjustment", status: "pending", priority: "routine", bill: "2500.00", billingStatus: "pending", paymentMethod: "unpaid" },
-  { id: "seed-appointment-tomorrow-mia", patient: patients[2], dentistId: demoUsers[1].id, day: 1, hour: 11, treatment: "Consultation", status: "confirmed", priority: "moderate", bill: "900.00", billingStatus: "pending", paymentMethod: "unpaid" },
-  { id: "seed-appointment-next-week-ethan", patient: patients[3], dentistId: demoUsers[2].id, day: 6, hour: 13, treatment: "Filling", status: "confirmed", priority: "routine", bill: "3200.00", billingStatus: "pending", paymentMethod: "unpaid" },
-  { id: "seed-appointment-next-week-lia", patient: patients[4], dentistId: demoUsers[1].id, day: 8, hour: 15, treatment: "Root canal consultation", status: "pending", priority: "high", bill: "4500.00", billingStatus: "overdue", paymentMethod: "unpaid" },
-  { id: "seed-appointment-last-week-no-show", patient: patients[3], dentistId: demoUsers[2].id, day: -5, hour: 14, treatment: "Dental cleaning", status: "no_show", priority: "routine", bill: "1800.00", billingStatus: "overdue", paymentMethod: "unpaid" },
+  { id: "seed-appointment-yesterday", patient: patients[0], dentistName: demoUsers[1].name, day: -1, hour: 9, treatment: "Dental cleaning", status: "completed", priority: "routine", bill: "1800.00", billingStatus: "paid", paymentMethod: "cash" },
+  { id: "seed-appointment-tomorrow-ava", patient: patients[0], dentistName: demoUsers[1].name, day: 1, hour: 9, treatment: "Routine check-up", status: "confirmed", priority: "routine", bill: "1200.00", billingStatus: "pending", paymentMethod: "unpaid" },
+  { id: "seed-appointment-tomorrow-noah", patient: patients[1], dentistName: demoUsers[2].name, day: 1, hour: 10, treatment: "Orthodontic adjustment", status: "pending", priority: "routine", bill: "2500.00", billingStatus: "pending", paymentMethod: "unpaid" },
+  { id: "seed-appointment-tomorrow-mia", patient: patients[2], dentistName: demoUsers[1].name, day: 1, hour: 11, treatment: "Consultation", status: "confirmed", priority: "moderate", bill: "900.00", billingStatus: "pending", paymentMethod: "unpaid" },
+  { id: "seed-appointment-next-week-ethan", patient: patients[3], dentistName: demoUsers[2].name, day: 6, hour: 13, treatment: "Filling", status: "confirmed", priority: "routine", bill: "3200.00", billingStatus: "pending", paymentMethod: "unpaid" },
+  { id: "seed-appointment-next-week-lia", patient: patients[4], dentistName: demoUsers[1].name, day: 8, hour: 15, treatment: "Root canal consultation", status: "pending", priority: "high", bill: "4500.00", billingStatus: "overdue", paymentMethod: "unpaid" },
+  { id: "seed-appointment-last-week-no-show", patient: patients[3], dentistName: demoUsers[2].name, day: -5, hour: 14, treatment: "Dental cleaning", status: "no_show", priority: "routine", bill: "1800.00", billingStatus: "overdue", paymentMethod: "unpaid" },
 ] as const
 
 async function main() {
@@ -96,7 +96,7 @@ async function main() {
     await tx.insert(schema.clinicAppointment).values(appointments.map((appointment) => ({
       id: appointment.id,
       clinicPatientId: appointment.patient.id,
-      dentistId: appointment.dentistId,
+      dentistName: appointment.dentistName,
       appointmentDate: appointmentAt(appointment.day, appointment.hour),
       treatment: appointment.treatment,
       status: appointment.status,
@@ -105,7 +105,7 @@ async function main() {
       createdBy: demoUsers[0].id,
       createdAt: now,
       updatedAt: now,
-    }))).onConflictDoUpdate({ target: schema.clinicAppointment.id, set: { clinicPatientId: sql`excluded.clinic_patient_id`, dentistId: sql`excluded.dentist_id`, appointmentDate: sql`excluded.appointment_date`, treatment: sql`excluded.treatment`, status: sql`excluded.status`, priority: sql`excluded.priority`, branch: sql`excluded.branch`, updatedAt: now } })
+    }))).onConflictDoUpdate({ target: schema.clinicAppointment.id, set: { clinicPatientId: sql`excluded.clinic_patient_id`, dentistName: sql`excluded.dentist_name`, appointmentDate: sql`excluded.appointment_date`, treatment: sql`excluded.treatment`, status: sql`excluded.status`, priority: sql`excluded.priority`, branch: sql`excluded.branch`, updatedAt: now } })
 
     await tx.insert(schema.clinicBilling).values(appointments.map((appointment) => ({
       id: `seed-billing-${appointment.id}`,

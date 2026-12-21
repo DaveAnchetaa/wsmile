@@ -26,7 +26,6 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { Card } from "@/components/ui/card"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -60,12 +59,6 @@ type PatientProfile = {
   created_at: string
 }
 
-type DentistOption = {
-  id: string
-  name: string
-  image: string | null
-}
-
 type PatientAppointment = {
   id: string
   appointment_date: string | null
@@ -74,7 +67,7 @@ type PatientAppointment = {
   status: string
   priority: string
   branch: string
-  dentist: { id: string; name: string } | null
+  dentist_name: string
 }
 
 const treatments = ["Checkup / Clean", "Consultation", "Orthodontics", "Surgery / Implant"]
@@ -102,15 +95,10 @@ function dateValue(value: string) {
   return year && month && day ? new Date(year, month - 1, day) : undefined
 }
 
-function getInitials(name: string) {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "D"
-}
-
 export default function StandalonePatientProfilePage() {
   const { id } = useParams<{ id: string }>()
   const [patient, setPatient] = useState<PatientProfile | null>(null)
   const [appointments, setAppointments] = useState<PatientAppointment[]>([])
-  const [dentists, setDentists] = useState<DentistOption[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState("")
   const [isBooking, setIsBooking] = useState(false)
@@ -152,17 +140,13 @@ export default function StandalonePatientProfilePage() {
         const scheduleResult = await scheduleResponse.json()
         if (!scheduleResponse.ok) throw new Error(scheduleResult.error || "Unable to load patient appointments.")
         if (!active) return
-        const realDentists = (scheduleResult.dentists ?? []).map((dentist: { id: string; name: string }) => ({ ...dentist, image: null }))
-        setDentists(realDentists)
         setAppointments(scheduleResult.appointments ?? [])
-        setAppointmentDentist(realDentists[0]?.id ?? "")
       } catch (error) {
         if (!active) return
         console.error("Patient profile request failed", error)
         setLoadError("")
         setPatient(null)
         setAppointments([])
-        setDentists([])
       } finally {
         if (active) setIsLoading(false)
       }
@@ -194,7 +178,7 @@ export default function StandalonePatientProfilePage() {
   const handleBookAppointment = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (isBooking) return
-    if (!appointmentDate || !appointmentDentist || !appointmentTreatment.trim()) {
+    if (!appointmentDate || !appointmentDentist.trim() || !appointmentTreatment.trim()) {
       toast.error("Choose a date, dentist, and treatment.")
       return
     }
@@ -210,12 +194,13 @@ export default function StandalonePatientProfilePage() {
       const response = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ appointmentDate: localDateTime.toISOString(), dentistId: appointmentDentist, treatment: appointmentTreatment, branch: appointmentBranch }),
+        body: JSON.stringify({ appointmentDate: localDateTime.toISOString(), dentistName: appointmentDentist.trim(), treatment: appointmentTreatment, branch: appointmentBranch }),
       })
       const result = await response.json()
       if (!response.ok || !result.appointment) throw new Error(result.error || "Unable to schedule appointment.")
       setAppointments((current) => [result.appointment, ...current])
       setAppointmentDate("")
+      setAppointmentDentist("")
       toast.success("Appointment scheduled.")
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to schedule appointment.")
@@ -523,7 +508,7 @@ export default function StandalonePatientProfilePage() {
                           <div>
                             <p className="font-semibold text-foreground">{appointment.treatment || "Dental appointment"}</p>
                             <p className="mt-1 text-sm text-muted-foreground">
-                              {appointment.dentist?.name ? `Dr. ${appointment.dentist.name}` : "Dentist not assigned"}
+                              {appointment.dentist_name || "Dentist not assigned"}
                             </p>
                           </div>
                           <div className="flex items-center gap-2">
@@ -593,31 +578,14 @@ export default function StandalonePatientProfilePage() {
                   <form onSubmit={handleBookAppointment} className="space-y-4 p-5 sm:p-7">
                     <div className="space-y-2">
                       <Label htmlFor="appointment-dentist">Dentist</Label>
-                      <Select value={appointmentDentist} onValueChange={setAppointmentDentist} required>
-                        <SelectTrigger id="appointment-dentist" className="w-full" disabled={dentists.length === 0}>
-                          <SelectValue placeholder={dentists.length ? "Choose a dentist" : "No dentist accounts available"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {dentists.map((dentist) => (
-                            <SelectItem key={dentist.id} value={dentist.id}>
-                              <Avatar className="size-7">
-                                <AvatarImage src={dentist.image ?? undefined} alt={dentist.name} />
-                                <AvatarFallback>{getInitials(dentist.name)}</AvatarFallback>
-                              </Avatar>
-                              <span>{dentist.name}</span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      {dentists.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          Add a dentist account or change a user’s role in{" "}
-                          <Link href="/admin/users" className="underline underline-offset-4 hover:text-foreground">
-                            Admin → Users
-                          </Link>
-                          .
-                        </p>
-                      ) : null}
+                      <Input
+                        id="appointment-dentist"
+                        placeholder="e.g. Dr. Maria Santos"
+                        value={appointmentDentist}
+                        onChange={(event) => setAppointmentDentist(event.target.value)}
+                        maxLength={120}
+                        required
+                      />
                     </div>
 
                     <div className="grid gap-4">
@@ -672,7 +640,7 @@ export default function StandalonePatientProfilePage() {
                     </div>
 
                     <Input type="hidden" name="patientId" value={patient.id} readOnly />
-                    <Button type="submit" className="w-full" disabled={isBooking || dentists.length === 0}>
+                    <Button type="submit" className="w-full" disabled={isBooking}>
                       {isBooking ? "Scheduling…" : "Schedule appointment"}
                     </Button>
                   </form>

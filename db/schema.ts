@@ -122,7 +122,8 @@ export const clinicPatient = pgTable(
 export const clinicAppointment = pgTable("clinic_appointment", {
   id: text("id").primaryKey(),
   clinicPatientId: text("clinic_patient_id").notNull().references(() => clinicPatient.id, { onDelete: "cascade" }),
-  dentistId: text("dentist_id").notNull().references(() => user.id, { onDelete: "restrict" }),
+  dentistId: text("dentist_id"), // Retained for historical records only.
+  dentistName: text("dentist_name").notNull(),
   appointmentDate: timestamp("appointment_date", { withTimezone: true }).notNull(),
   treatment: text("treatment").notNull(),
   status: text("status").notNull().default("pending"),
@@ -131,7 +132,7 @@ export const clinicAppointment = pgTable("clinic_appointment", {
   createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-}, (table) => [index("clinic_appointment_patient_date_idx").on(table.clinicPatientId, table.appointmentDate), index("clinic_appointment_dentist_date_idx").on(table.dentistId, table.appointmentDate)]);
+}, (table) => [index("clinic_appointment_patient_date_idx").on(table.clinicPatientId, table.appointmentDate), index("clinic_appointment_dentist_date_idx").on(table.dentistName, table.appointmentDate)]);
 
 export const clinicPatientMedicalAlert = pgTable("clinic_patient_medical_alert", {
   id: text("id").primaryKey(),

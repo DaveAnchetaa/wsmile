@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
     }
 
     const [{ data: monthAppointments, error: appointmentsError }, { data: patients, error: patientsError }, { count: newPatientsCount, error: newPatientsError }, { data: recentInvoices, error: recentInvoicesError }, { data: priorInvoices, error: priorInvoicesError }] = await Promise.all([
-      supabaseAdmin.from("clinic_appointment").select("id, clinic_patient_id, dentist_id, treatment, appointment_date, status, branch")
+      supabaseAdmin.from("clinic_appointment").select("id, clinic_patient_id, dentist_name, treatment, appointment_date, status, branch")
         .eq("branch", branch).gte("appointment_date", monthStart).lte("appointment_date", monthEnd).order("appointment_date"),
       supabaseAdmin.from("clinic_patient").select("id, name, photo_path, birthdate").eq("branch", branch),
       supabaseAdmin.from("clinic_patient").select("id", { count: "exact", head: true }).eq("branch", branch).gte("created_at", monthStart).lte("created_at", dateEnd),
@@ -33,22 +33,15 @@ export async function GET(request: NextRequest) {
     if (priorInvoicesError) throw priorInvoicesError
 
     const patientById = new Map((patients ?? []).map((patient) => [patient.id, patient]))
-    const dentistIds = [...new Set((monthAppointments ?? []).map((appointment) => appointment.dentist_id))]
-    const { data: dentists, error: dentistsError } = dentistIds.length
-      ? await supabaseAdmin.from("user").select("id, name, image").in("id", dentistIds)
-      : { data: [], error: null }
-    if (dentistsError) throw dentistsError
-    const dentistById = new Map((dentists ?? []).map((dentist) => [dentist.id, dentist]))
     const appointments = (monthAppointments ?? []).flatMap((appointment) => {
       const patient = patientById.get(appointment.clinic_patient_id)
       if (!patient) return []
       const visitDate = new Date(appointment.appointment_date)
       if (visitDate < new Date(dateStart) || visitDate > new Date(dateEnd)) return []
-      const dentist = dentistById.get(appointment.dentist_id)
       return [{
         ...appointment,
         patient: { name: patient.name, image: null },
-        doctor: dentist ? { name: dentist.name, image: dentist.image } : null,
+        doctor: { name: appointment.dentist_name, image: null },
       }]
     })
 

@@ -113,13 +113,13 @@ type SelectedSlot = {
 type ScheduleAppointment = {
   id: string
   clinic_patient_id: string
-  dentist_id: string
+  dentist_name: string
   treatment: string
   appointment_date: string
   status: string
   branch: AdminBranch
   patient: { id: string; name: string; email: string; image: string | null; role: string }
-  doctor: { id: string; name: string } | null
+  doctor: { name: string } | null
 }
 
 const CURRENT_YEAR = new Date().getFullYear()
