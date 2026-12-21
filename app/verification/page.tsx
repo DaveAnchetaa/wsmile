@@ -6,6 +6,7 @@ import {
     InputOTPGroup,
     InputOTPSlot,
 } from "@/components/ui/input-otp"
+import { BrandMark } from "@/components/brand-mark"
 import { Button } from "@/components/ui/button"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
 import { UseAuthStore } from "../state/use-auth-store"
@@ -22,39 +23,47 @@ export default function TwoFactorAuth() {
     }
 
     return (
-        <div className="min-h-screen w-full flex items-center justify-center bg-white px-4">
-            <form className="w-full max-w-sm rounded-2xl bg-neutral-100 p-8 sm:p-10" onSubmit={handleVerification}>
-                <h1 className="text-center text-3xl font-bold text-neutral-900 leading-tight">
-                    Two-Factor
-                    <br />
-                    Authentication
+        <main className="flex min-h-dvh items-center justify-center bg-white px-5 py-10 text-neutral-900 [color-scheme:only_light] [--foreground:#171717] [--primary:#681d35] [--primary-foreground:#fff] [--ring:#8c344c]">
+            <form className="w-full max-w-[22rem] text-center" onSubmit={handleVerification}>
+                <BrandMark className="mx-auto mb-6 size-14" />
+                <h1 className="text-2xl font-bold tracking-tight">
+                    Two-factor authentication
                 </h1>
-
-                <p className="mt-4 text-center text-neutral-500 text-[15px] leading-relaxed">
-                    Enter the 6-digit code sent to your email address to verify your identity.
+                <p id="code-help" className="mt-2 text-sm leading-6 text-neutral-600">
+                    Enter the 6-digit code we sent to your email.
                 </p>
 
-                <div className="mt-8 flex justify-center">
-                    <InputOTP maxLength={6} value={code} onChange={(value) => setCode(value)} pattern={REGEXP_ONLY_DIGITS}>
-                        <InputOTPGroup>
-                            <InputOTPSlot index={0} />
-                            <InputOTPSlot index={1} />
-                            <InputOTPSlot index={2} />
-                            <InputOTPSlot index={3} />
-                            <InputOTPSlot index={4} />
-                            <InputOTPSlot index={5} />
-                        </InputOTPGroup>
-                    </InputOTP>
-                </div>
+                <InputOTP
+                    aria-label="Verification code"
+                    aria-describedby="code-help"
+                    autoComplete="one-time-code"
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={code}
+                    onChange={setCode}
+                    pattern={REGEXP_ONLY_DIGITS}
+                    containerClassName="mt-7 w-full"
+                >
+                    <InputOTPGroup className="grid w-full grid-cols-6 gap-2">
+                        {Array.from({ length: 6 }, (_, index) => (
+                            <InputOTPSlot
+                                key={index}
+                                index={index}
+                                className="h-14 w-full rounded-lg border border-neutral-300 bg-white text-xl font-semibold tabular-nums text-neutral-900 data-[active=true]:ring-ring/20 dark:bg-white"
+                            />
+                        ))}
+                    </InputOTPGroup>
+                </InputOTP>
 
                 <Button
                     type="submit"
                     disabled={!isComplete || isLoading}
-                    className="mt-8 w-full rounded-lg bg-primary hover:bg-primary/80 disabled:opacity-60 py-3.5 text-primary-foreground font-semibold text-[15px]"
+                    className="mt-6 h-12 w-full bg-primary text-base font-semibold text-white hover:bg-[#53172a] disabled:bg-neutral-100 disabled:text-neutral-600 disabled:opacity-100"
                 >
-                    {isLoading ? <Loader2 className="animate-spin w-4 h-2"/> : <span>Verify &amp; Continue</span>}
+                    {isLoading && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+                    {isLoading ? "Verifying…" : "Verify and continue"}
                 </Button>
             </form>
-        </div>
+        </main>
     )
 }
