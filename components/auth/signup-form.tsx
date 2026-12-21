@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { ChevronDownIcon, Loader2Icon, Eye, EyeOff } from "lucide-react"
 import Image from "next/image"
@@ -15,6 +16,8 @@ import { Calendar } from "../ui/calendar"
 import { BrandMark } from "@/components/brand-mark"
 
 const lightThemeClasses = "[--background:#ffffff] [--foreground:#171717] [--card:#ffffff] [--card-foreground:#171717] [--popover:#ffffff] [--popover-foreground:#171717] [--primary:oklch(0.43_0.14_15)] [--primary-foreground:oklch(0.985_0_0)] [--secondary:#f4f4f5] [--secondary-foreground:#27272a] [--muted:#f4f4f5] [--muted-foreground:#71717a] [--accent:oklch(0.96_0.025_15)] [--accent-foreground:oklch(0.36_0.13_15)] [--destructive:oklch(0.43_0.14_15)] [--border:#e4e4e7] [--input:#e4e4e7] [--ring:oklch(0.52_0.14_15)]"
+
+const consentClasses = "mt-0.5 cursor-pointer border-zinc-400 bg-white data-checked:bg-white data-checked:text-primary"
 
 export function SignupForm({
   className,
@@ -186,12 +189,22 @@ export function SignupForm({
             </div>
 
             <label className="flex items-start gap-3 text-sm leading-5 text-gray-600">
-              <input type="checkbox" checked={privacyNoticeAccepted} onChange={(event) => setPrivacyNoticeAccepted(event.target.checked)} required className="mt-1 size-4 accent-primary" />
+              <Checkbox
+                checked={privacyNoticeAccepted}
+                onCheckedChange={(checked) => setPrivacyNoticeAccepted(checked === true)}
+                required
+                className={consentClasses}
+              />
               <span>I have read the <Link href="/privacy" className="font-medium text-primary underline">Privacy Notice</Link> and understand how White Smile handles my personal and dental health information.</span>
             </label>
 
             <label className="flex items-start gap-3 text-sm leading-5 text-gray-600">
-              <input type="checkbox" checked={termsAccepted} onChange={(event) => setTermsAccepted(event.target.checked)} required className="mt-1 size-4 accent-primary" />
+              <Checkbox
+                checked={termsAccepted}
+                onCheckedChange={(checked) => setTermsAccepted(checked === true)}
+                required
+                className={consentClasses}
+              />
               <span>I have read and agree to the <Link href="/terms" className="font-medium text-primary underline">Terms &amp; Conditions</Link>.</span>
             </label>
 
