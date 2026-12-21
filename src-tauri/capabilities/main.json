@@ -2,9 +2,16 @@
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "main-window-controls",
   "description": "Allows the main window to minimize or close from the custom desktop controls.",
-  "windows": ["main"],
+  "windows": [
+    "main"
+  ],
   "permissions": [
     "core:window:allow-minimize",
     "core:window:allow-close"
-  ]
+  ],
+  "remote": {
+    "urls": [
+      "https://www.whitesmile2000.com/*"
+    ]
+  }
 }

@@ -18,11 +18,10 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Desktop app
 
-The Windows desktop shell uses Tauri and runs the Next.js standalone server locally, so API routes and server rendering remain available.
+The Windows desktop app opens https://www.whitesmile2000.com/ over HTTPS. It requires internet access. The hosted server handles API routes, server rendering and credentials.
 
 - Run `npm run desktop:dev` to open the desktop app against the local Next.js development server.
-- Run `npm run desktop:build` to create a packaged desktop installer. This builds and bundles a Node.js runtime from the machine doing the build.
-- The installer does not contain server secrets. On first launch, copy the project `.env` file to the per-user app configuration path shown in the startup message. The app writes server output to `desktop-server.log` beside that configuration file.
+- Run `npm run desktop:build` to create the Windows installers. Installed clients do not need Node.js or a local `.env` file.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
