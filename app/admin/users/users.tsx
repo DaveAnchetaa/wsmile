@@ -22,6 +22,7 @@ function initials(name: string) {
 }
 
 export function AdminUsers() {
+  const [currentUserId, setCurrentUserId] = useState<string>()
   const [users, setUsers] = useState<User[]>([])
   const [draftRoles, setDraftRoles] = useState<Record<string, string>>({})
   const [search, setSearch] = useState("")
@@ -35,6 +36,7 @@ export function AdminUsers() {
         const result = await response.json()
         if (!response.ok) throw new Error(result.error || "Unable to load users")
         setUsers(result.users)
+        setCurrentUserId(result.currentUserId)
         setDraftRoles(Object.fromEntries(result.users.map((user: User) => [user.id, user.role ?? ""])))
       })
       .catch(() => {
@@ -54,9 +56,9 @@ export function AdminUsers() {
     })
   }, [roleFilter, search, users])
 
-  async function saveRole(user: User) {
-    const role = draftRoles[user.id] ?? user.role ?? ""
-    if (!roles.includes(role)) return
+  async function saveRole(user: User, role: string | null) {
+    if (role !== null && !roles.includes(role)) return
+    if (role === null && !window.confirm(`Remove access for ${user.name} (${user.email})? They will be signed out on all devices and returned to Awaiting approval. Their account and records will be kept.`)) return
     setSavingId(user.id)
     try {
       const response = await fetch("/api/admin/users", {
@@ -68,7 +70,7 @@ export function AdminUsers() {
       if (!response.ok) throw new Error(result.error || "Unable to update role")
       setUsers((current) => current.map((item) => item.id === user.id ? result.user : item))
       setDraftRoles((current) => ({ ...current, [user.id]: result.user.role ?? "" }))
-      toast.success(`${user.name}'s role is now ${roleLabels[role]}`)
+      toast.success(role === null ? `Access removed for ${user.name}` : `${user.name}'s role is now ${roleLabels[role]}`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to update role")
     } finally {
@@ -121,7 +123,15 @@ export function AdminUsers() {
                           <SelectTrigger aria-label={`Assign role for ${user.name}`} className="w-40 bg-background"><SelectValue placeholder="Assign a role" /></SelectTrigger>
                           <SelectContent>{roles.map((role) => <SelectItem key={role} value={role}>{roleLabels[role]}</SelectItem>)}</SelectContent>
                         </Select></TableCell>
-                        <TableCell className="pr-5 text-right"><Button size="sm" disabled={!changed || !roles.includes(draftRole) || savingId === user.id} onClick={() => saveRole(user)}>{savingId === user.id ? "Saving…" : currentRole ? "Save" : "Approve"}</Button></TableCell>
+                        <TableCell className="pr-5 text-right">
+                          {currentRole && user.id !== currentUserId && (
+                            <Button size="sm" variant="ghost" className="mr-2 text-destructive hover:text-destructive"
+                              disabled={savingId !== null} onClick={() => saveRole(user, null)}>Remove access</Button>
+                          )}
+                          <Button size="sm" disabled={!changed || !roles.includes(draftRole) || savingId !== null} onClick={() => saveRole(user, draftRole)}>
+                            {savingId === user.id ? "Saving…" : currentRole ? "Save" : "Approve"}
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     })}
               </TableBody>

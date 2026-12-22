@@ -89,6 +89,7 @@ export const auth = betterAuth({
                 required: false
             },
             role: {
+                input: false,
                 type: "string",
                 required: false,
                 fieldName: "role"
