@@ -258,3 +258,9 @@ export const appointmentReminderTemplate = pgTable("appointment_reminder_templat
   template: jsonb("template").$type<import("../lib/reminder-template").ReminderTemplate>().notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
 }).enableRLS()
+
+export const dentalCondition = pgTable("dental_condition", {
+  labelKey: text("label_key").primaryKey(),
+  key: text("key").notNull(),
+  active: boolean("active").notNull().default(true),
+}).enableRLS()

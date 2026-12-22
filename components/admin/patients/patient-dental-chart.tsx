@@ -58,6 +58,32 @@ const surfaceLabels: Record<DentalChartSurface, string> = {
 
 const paletteKey = "whitesmile.dental.conditions.v1"
 
+async function requestPalette(method: "GET" | "POST" | "PUT" | "DELETE", body?: unknown): Promise<string[]> {
+  const response = await fetch("/api/admin/dental-conditions", {
+    method, cache: "no-store", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  })
+  const result = await response.json()
+  if (!response.ok || !Array.isArray(result.keys)) throw new Error(result.error || "Unable to load conditions.")
+  return result.keys
+}
+
+async function loadPalette() {
+  let legacy: unknown
+  try {
+    legacy = JSON.parse(localStorage.getItem(paletteKey) ?? "[]")
+  } catch {
+    // Database-backed options still work when browser storage is unavailable.
+  }
+  if (!Array.isArray(legacy) || !legacy.length) return requestPalette("GET")
+  let keys: string[] = []
+  for (let i = 0; i < legacy.length; i += 500) {
+    keys = await requestPalette("PUT", { keys: legacy.slice(i, i + 500) })
+  }
+  try { localStorage.removeItem(paletteKey) } catch { /* Re-import is idempotent. */ }
+  return keys
+}
+
 export function PatientDentalChart({ patientId }: { patientId: string }) {
   const [teeth, setTeeth] = useState<ToothEntry[]>([])
   const [loading, setLoading] = useState(true)
@@ -72,36 +98,36 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
   // Historical markings retain their original color and label after removal.
   const getCondition = (key: DentalChartCondition) => conditions.find(item => item.key === key) ?? customCondition(key)
 
+  const [paletteBusy, setPaletteBusy] = useState(true)
   useEffect(() => {
-    function loadPalette(event?: StorageEvent) {
-      if (event?.key && event.key !== paletteKey) return
-      try {
-        const saved = JSON.parse(localStorage.getItem(paletteKey) ?? "[]")
-        if (Array.isArray(saved)) setCustomKeys(saved.filter(key => customCondition(key)))
-      } catch {
-        toast.error("Could not load custom conditions from this browser.")
-      }
-    }
-    loadPalette()
-    window.addEventListener("storage", loadPalette)
-    return () => window.removeEventListener("storage", loadPalette)
-  }, [])
+    let active = true
+    loadPalette().then(keys => {
+      if (active) setCustomKeys(keys)
+    }).catch(() => {
+      if (active) toast.error("Could not load shared conditions. Refresh to retry.")
+    }).finally(() => {
+      if (active) setPaletteBusy(false)
+    })
+    return () => { active = false }
+  }, [patientId])
 
-  function deleteCondition(key: DentalChartCondition) {
+  async function deleteCondition(key: DentalChartCondition) {
     const item = customCondition(key)
-    if (!item || !customKeys.includes(key)) return
-    if (!window.confirm(`Delete “${item.label}” from this browser’s condition key? Existing patient markings will be kept.`)) return
+    if (!item || paletteBusy || !customKeys.includes(key)) return
+    if (!window.confirm(`Delete "${item.label}" from the shared condition key for all branches? Existing patient markings will be kept.`)) return
+    setPaletteBusy(true)
     try {
-      const next = customKeys.filter(value => value !== key)
-      localStorage.setItem(paletteKey, JSON.stringify(next))
-      setCustomKeys(next)
+      setCustomKeys(await requestPalette("DELETE", { key }))
       toast.success("Condition deleted.")
     } catch {
-      toast.error("Could not delete the condition from this browser.")
+      toast.error("Could not delete the shared condition.")
+    } finally {
+      setPaletteBusy(false)
     }
   }
 
-  function addCondition(form: HTMLFormElement) {
+  async function addCondition(form: HTMLFormElement) {
+    if (paletteBusy) return
     const data = new FormData(form)
     const label = String(data.get("label")).trim().replace(/\s+/g, " ")
     if (conditions.some(item => item.label.toLowerCase() === label.toLowerCase())) {
@@ -113,14 +139,15 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
       toast.error("Start with a letter or number and use a short condition name without special symbols.")
       return
     }
+    setPaletteBusy(true)
     try {
-      const next = [...customKeys, item.key]
-      localStorage.setItem(paletteKey, JSON.stringify(next))
-      setCustomKeys(next)
+      setCustomKeys(await requestPalette("POST", { key: item.key }))
       form.reset()
       toast.success("Condition added.")
-    } catch {
-      toast.error("Could not save the condition in this browser.")
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not save the shared condition.")
+    } finally {
+      setPaletteBusy(false)
     }
   }
 
@@ -326,7 +353,7 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
                       {condition.key.startsWith("custom:") && (
                         <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 hover:text-destructive"
                           aria-label={`Delete ${condition.label}`} title="Delete condition"
-                          onClick={() => deleteCondition(condition.key)}>
+                          disabled={paletteBusy} onClick={() => void deleteCondition(condition.key)}>
                           <Trash2 className="size-4" />
                         </Button>
                       )}
@@ -334,11 +361,11 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
                   ))}
                 </div>
                 <form className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4"
-                  onSubmit={event => { event.preventDefault(); addCondition(event.currentTarget) }}>
+                  onSubmit={event => { event.preventDefault(); void addCondition(event.currentTarget) }}>
                   <Input name="label" aria-label="Condition name" placeholder="New condition name" required maxLength={48} className="max-w-xs" />
                   <Input name="color" aria-label="Condition color" type="color" defaultValue="#0891b2" className="w-12 cursor-pointer p-1" />
-                  <Button type="submit" size="sm">Add condition</Button>
-                  <p className="w-full text-xs text-muted-foreground">Custom options stay in this browser. Charted findings are saved with the patient.</p>
+                  <Button type="submit" size="sm" disabled={paletteBusy}>Add condition</Button>
+                  <p className="w-full text-xs text-muted-foreground">Custom conditions are shared across all branches. Charted findings are saved with the patient.</p>
                 </form>
               </details>
             </>

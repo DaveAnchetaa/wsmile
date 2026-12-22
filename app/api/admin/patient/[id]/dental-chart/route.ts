@@ -1,4 +1,7 @@
 import { randomUUID } from "crypto"
+import { and, eq } from "drizzle-orm"
+import { db } from "@/index"
+import { dentalCondition } from "@/db/schema"
 import {
   DENTAL_CHART_CONDITIONS,
   customCondition,
@@ -42,8 +45,6 @@ export async function GET(
       .eq("clinic_patient_id", id)
       .order("tooth_number", { ascending: true })
     if (error) throw error
-    const { data: patient } = await supabaseAdmin.from("clinic_patient").select("name, branch").eq("id", id).maybeSingle()
-
     return NextResponse.json({ success: true, teeth: data ?? [] })
   } catch (error) {
     console.error("Unable to load standalone patient dental chart", error)
@@ -82,6 +83,15 @@ export async function PUT(
     if (body.condition !== null && (typeof body.condition !== "string" || (!conditionKeys.has(body.condition) && !customCondition(body.condition)))) {
       return NextResponse.json({ success: false, error: "Invalid tooth condition." }, { status: 400 })
     }
+    const custom = customCondition(body.condition)
+    if (custom) {
+      const [active] = await db.select().from(dentalCondition).where(and(
+        eq(dentalCondition.labelKey, custom.label.toLowerCase()),
+        eq(dentalCondition.key, custom.key),
+        eq(dentalCondition.active, true),
+      ))
+      if (!active) return NextResponse.json({ success: false, error: "This condition is no longer available. Refresh the chart." }, { status: 409 })
+    }
 
     const { data: patient } = await supabaseAdmin.from("clinic_patient").select("name, branch").eq("id", id).maybeSingle()
     if (body.condition === null) {
@@ -101,7 +111,6 @@ export async function PUT(
       })
     }
 
-    const { data: existing } = await supabaseAdmin.from("dental_chart").select("id").eq("clinic_patient_id", id).eq("tooth_number", toothNumber).eq("surface", body.surface).maybeSingle()
     const { data, error } = await supabaseAdmin
       .from("dental_chart")
       .upsert({
