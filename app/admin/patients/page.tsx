@@ -200,7 +200,7 @@ export default function PatientsPage() {
 
   const handleCreatePatient = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!name.trim() || !email.trim() || !phone || !birthdate || !sex || !photo) {
+    if (!name.trim() || !email.trim() || !phone || !birthdate || !sex) {
       toast.error("Complete all required patient fields.")
       return
     }
@@ -605,7 +605,6 @@ export default function PatientsPage() {
                     id="patient-photo"
                     type="file"
                     accept="image/jpeg,image/png,image/webp"
-                    required
                     onChange={(event) => {
                       const file = event.target.files?.[0] ?? null
                       if (file && file.size > 5 * 1024 * 1024) {
@@ -657,7 +656,7 @@ export default function PatientsPage() {
                   )}
                   <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <ImagePlus className="size-3.5" />
-                    Required · JPEG, PNG, or WebP; up to 5 MB{photo ? ` · ${photo.name}` : ""}
+                    Optional · JPEG, PNG, or WebP up to 5 MB{photo ? ` · ${photo.name}` : ""}
                   </p>
                 </div>
               </div>

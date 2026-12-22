@@ -171,10 +171,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Enter a valid birthdate." }, { status: 400 })
     }
 
-    if (!photo) {
-      return NextResponse.json({ success: false, error: "Patient photo is required." }, { status: 400 })
-    }
-    if (!ALLOWED_PATIENT_PHOTO_TYPES.has(photo.type) || photo.size > MAX_PATIENT_PHOTO_SIZE) {
+    if (photo && (!ALLOWED_PATIENT_PHOTO_TYPES.has(photo.type) || photo.size > MAX_PATIENT_PHOTO_SIZE)) {
       return NextResponse.json(
         { success: false, error: "Patient photos must be 100 KB or smaller." },
         { status: 400 },
