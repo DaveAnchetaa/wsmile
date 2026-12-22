@@ -1,7 +1,32 @@
 import { headers } from "next/headers"
 import { auth } from "@/app/lib/auth"
 import { db } from "@/index"
-import { clinicBranch } from "@/db/schema"
+import { and, eq, notExists } from "drizzle-orm"
+import { clinicBranch, clinicPatient, clinicAppointment, inventory, inventoryOrder } from "@/db/schema"
+
+export async function DELETE(request: Request) {
+  const session = await auth.api.getSession({ headers: await headers() })
+  if (session?.user.role !== "admin" || session.user.otp) {
+    return Response.json({ error: "Admin access required." }, { status: 403 })
+  }
+  const value = new URL(request.url).searchParams.get("value")
+  if (!value || !/^branch-[a-z0-9-]{1,60}$/.test(value)) {
+    return Response.json({ error: "Only custom branches can be deleted." }, { status: 400 })
+  }
+
+  const [removed] = await db.delete(clinicBranch).where(and(
+    eq(clinicBranch.value, value),
+    notExists(db.select({ id: clinicPatient.id }).from(clinicPatient).where(eq(clinicPatient.branch, value))),
+    notExists(db.select({ id: clinicAppointment.id }).from(clinicAppointment).where(eq(clinicAppointment.branch, value))),
+    notExists(db.select({ id: inventory.id }).from(inventory).where(eq(inventory.branch, value))),
+    notExists(db.select({ id: inventoryOrder.id }).from(inventoryOrder).where(eq(inventoryOrder.branch, value))),
+  )).returning()
+  if (!removed) {
+    const [existing] = await db.select().from(clinicBranch).where(eq(clinicBranch.value, value))
+    if (existing) return Response.json({ error: "This branch still has patients, appointments, inventory or orders. Only empty branches can be deleted." }, { status: 409 })
+  }
+  return Response.json({ success: true })
+}
 
 export async function POST(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() })

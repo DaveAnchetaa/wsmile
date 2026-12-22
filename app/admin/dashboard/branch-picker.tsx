@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Plus } from "lucide-react"
+import { Plus, Trash2 } from "lucide-react"
+import { DEFAULT_ADMIN_BRANCH } from "@/app/lib/admin-branch"
 import { toast } from "sonner"
 import { useBranches } from "@/app/lib/branch-provider"
 import { Button } from "@/components/ui/button"
@@ -17,6 +18,25 @@ export function BranchPicker({ value, onChange }: { value: string; onChange: (va
   const [saving, setSaving] = useState(false)
   const [created, setCreated] = useState<{ label: string; value: string }[]>([])
   const options = [...branches, ...created.filter(item => !branches.some(branch => branch.value === item.value))]
+  const selected = options.find(item => item.value === value)
+
+  async function deleteBranch() {
+    if (!selected || !window.confirm(`Delete "${selected.label}" for all administrators? Only empty branches can be deleted. This cannot be undone.`)) return
+    setSaving(true)
+    try {
+      const response = await fetch(`/api/admin/branches?value=${encodeURIComponent(value)}`, { method: "DELETE" })
+      const result = await response.json()
+      if (!response.ok) return toast.error(result.error || "Unable to delete branch.")
+      setCreated(previous => previous.filter(item => item.value !== value))
+      onChange(DEFAULT_ADMIN_BRANCH)
+      router.refresh()
+      toast.success(`${selected.label} deleted. Switched to SM Branch.`)
+    } catch {
+      toast.error("Unable to delete branch. Please try again.")
+    } finally {
+      setSaving(false)
+    }
+  }
 
   async function addBranch(form: HTMLFormElement) {
     setSaving(true)
@@ -41,14 +61,14 @@ export function BranchPicker({ value, onChange }: { value: string; onChange: (va
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Select value={value} onValueChange={onChange}>
+      <Select value={value} onValueChange={onChange} disabled={saving}>
         <SelectTrigger className="w-44 bg-card" aria-label="Clinic branch"><SelectValue /></SelectTrigger>
         <SelectContent>
           {options.map(item => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
         </SelectContent>
       </Select>
       <Dialog open={open} onOpenChange={next => { if (!saving) setOpen(next) }}>
-        <DialogTrigger asChild><Button variant="outline"><Plus />Add branch</Button></DialogTrigger>
+        <DialogTrigger asChild><Button disabled={saving} variant="outline"><Plus />Add branch</Button></DialogTrigger>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Add branch</DialogTitle>
@@ -65,6 +85,11 @@ export function BranchPicker({ value, onChange }: { value: string; onChange: (va
           </form>
         </DialogContent>
       </Dialog>
+      {selected?.value.startsWith("branch-") && (
+        <Button type="button" variant="outline" className="text-destructive hover:text-destructive" disabled={saving} onClick={deleteBranch}>
+          <Trash2 />Delete branch
+        </Button>
+      )}
     </div>
   )
 }
