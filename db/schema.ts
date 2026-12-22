@@ -105,6 +105,7 @@ export const clinicPatient = pgTable(
     email: text("email"),
     phone: text("phone"),
     birthdate: date("birthdate"),
+    birthdayGreetingYear: integer("birthday_greeting_year"),
     sex: text("sex"),
     occupation: text("occupation"),
     civilStatus: text("civil_status"),

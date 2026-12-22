@@ -118,6 +118,9 @@ export default function PatientsPage() {
       const result = await response.json()
       if (!response.ok || !Array.isArray(result.birthdays)) throw new Error(result.error || "Unable to load birthday report.")
       setBirthdayPatients(result.birthdays)
+      setGreetedPatientIds(new Set<string>(result.birthdays
+        .filter((patient: { birthday_greeting_year: number | null }) => patient.birthday_greeting_year === result.year)
+        .map((patient: BirthdayPatient) => patient.id)))
     } catch (error) {
       console.error("Birthday report request failed", error)
       setBirthdayPatients([])
@@ -143,7 +146,7 @@ export default function PatientsPage() {
       const result = await response.json()
       if (!response.ok) throw new Error(result.error || "Unable to send birthday greeting.")
       setGreetedPatientIds(current => new Set(current).add(patient.id))
-      toast.success(`Birthday greeting sent to ${patient.name}.`)
+      toast.success(result.alreadySent ? "Greeting already sent this year." : `Birthday greeting sent to ${patient.name}.`)
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Unable to send birthday greeting.")
     } finally {
@@ -440,7 +443,7 @@ export default function PatientsPage() {
           <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
             <DialogHeader>
               <DialogTitle>Birthday report</DialogTitle>
-              <DialogDescription>Full list of patients with birthdays in {format(birthdayMonth, "MMMM")} at {branchLabel(branch)}.</DialogDescription>
+              <DialogDescription>Birthdays in {format(birthdayMonth, "MMMM")} at {branchLabel(branch)}. Greetings are scheduled for 7 AM Philippine time on each patient’s birthday. Manual and automatic sends share the same yearly limit.</DialogDescription>
             </DialogHeader>
             <div className="flex items-center justify-between gap-3">
               <Button variant="outline" size="sm" onClick={() => setBirthdayMonth(current => addMonths(current, -1))} aria-label="Previous month"><ChevronLeft className="size-4" />Previous</Button>

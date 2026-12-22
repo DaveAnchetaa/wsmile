@@ -1,6 +1,10 @@
 {
   "crons": [
     {
+      "path": "/api/cron/birthday-greetings",
+      "schedule": "0 23 * * *"
+    },
+    {
       "path": "/api/cron/appointment-reminders",
       "schedule": "0 23 * * *"
     }

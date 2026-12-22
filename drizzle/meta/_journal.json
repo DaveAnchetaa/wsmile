@@ -15,6 +15,13 @@
       "when": 1797912668909,
       "tag": "0001_clinic_branches",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797914063154,
+      "tag": "0002_birthday_greeting_year",
+      "breakpoints": true
     }
   ]
 }
