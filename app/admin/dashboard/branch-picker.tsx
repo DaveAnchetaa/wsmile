@@ -7,6 +7,7 @@ import { DEFAULT_ADMIN_BRANCH } from "@/app/lib/admin-branch"
 import { toast } from "sonner"
 import { useBranches } from "@/app/lib/branch-provider"
 import { Button } from "@/components/ui/button"
+import { ConfirmAction } from "@/components/ui/confirm-action"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -21,7 +22,7 @@ export function BranchPicker({ value, onChange }: { value: string; onChange: (va
   const selected = options.find(item => item.value === value)
 
   async function deleteBranch() {
-    if (!selected || !window.confirm(`Delete "${selected.label}" for all administrators? Only empty branches can be deleted. This cannot be undone.`)) return
+    if (!selected || saving) return
     setSaving(true)
     try {
       const response = await fetch(`/api/admin/branches?value=${encodeURIComponent(value)}`, { method: "DELETE" })
@@ -86,9 +87,17 @@ export function BranchPicker({ value, onChange }: { value: string; onChange: (va
         </DialogContent>
       </Dialog>
       {selected?.value.startsWith("branch-") && (
-        <Button type="button" variant="outline" className="text-destructive hover:text-destructive" disabled={saving} onClick={deleteBranch}>
-          <Trash2 />Delete branch
-        </Button>
+        <ConfirmAction
+          key={selected.value}
+          title="Delete branch?"
+          description={`Deleting “${selected.label}” removes it for all administrators and deletes its reminder template. Only empty branches can be deleted. This cannot be undone.`}
+          action="Delete branch"
+          onConfirm={deleteBranch}
+        >
+          <Button type="button" variant="outline" className="text-destructive hover:text-destructive" disabled={saving}>
+            <Trash2 />Delete branch
+          </Button>
+        </ConfirmAction>
       )}
     </div>
   )

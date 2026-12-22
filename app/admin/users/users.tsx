@@ -6,6 +6,7 @@ import { NavUser } from "@/components/nav-user"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ConfirmAction } from "@/components/ui/confirm-action"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
@@ -58,7 +59,6 @@ export function AdminUsers() {
 
   async function saveRole(user: User, role: string | null) {
     if (role !== null && !roles.includes(role)) return
-    if (role === null && !window.confirm(`Remove access for ${user.name} (${user.email})? They will be signed out on all devices and returned to Awaiting approval. Their account and records will be kept.`)) return
     setSavingId(user.id)
     try {
       const response = await fetch("/api/admin/users", {
@@ -125,8 +125,15 @@ export function AdminUsers() {
                         </Select></TableCell>
                         <TableCell className="pr-5 text-right">
                           {currentRole && user.id !== currentUserId && (
-                            <Button size="sm" variant="ghost" className="mr-2 text-destructive hover:text-destructive"
-                              disabled={savingId !== null} onClick={() => saveRole(user, null)}>Remove access</Button>
+                            <ConfirmAction
+                              title="Remove account access?"
+                              description={`${user.name} (${user.email}) will be signed out on all devices. Their account will return to Awaiting approval, and their records will be kept.`}
+                              action="Remove access"
+                              onConfirm={() => saveRole(user, null)}
+                            >
+                              <Button type="button" size="sm" variant="ghost" className="mr-2 text-destructive hover:text-destructive"
+                                disabled={savingId !== null}>Remove access</Button>
+                            </ConfirmAction>
                           )}
                           <Button size="sm" disabled={!changed || !roles.includes(draftRole) || savingId !== null} onClick={() => saveRole(user, draftRole)}>
                             {savingId === user.id ? "Saving…" : currentRole ? "Save" : "Approve"}

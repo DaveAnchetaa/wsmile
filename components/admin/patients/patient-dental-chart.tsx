@@ -15,6 +15,7 @@ import {
 } from "@/lib/dental/chart-options"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ConfirmAction } from "@/components/ui/confirm-action"
 import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import {
@@ -114,7 +115,6 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
   async function deleteCondition(key: DentalChartCondition) {
     const item = customCondition(key)
     if (!item || paletteBusy || !customKeys.includes(key)) return
-    if (!window.confirm(`Delete "${item.label}" from the shared condition key for all branches? Existing patient markings will be kept.`)) return
     setPaletteBusy(true)
     try {
       setCustomKeys(await requestPalette("DELETE", { key }))
@@ -351,11 +351,17 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
                       <span className="size-2.5 shrink-0 rounded-sm border border-foreground/10" style={{ backgroundColor: condition.color }} />
                       <span className="break-words min-w-0">{condition.label}</span>
                       {condition.key.startsWith("custom:") && (
-                        <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 hover:text-destructive"
-                          aria-label={`Delete ${condition.label}`} title="Delete condition"
-                          disabled={paletteBusy} onClick={() => void deleteCondition(condition.key)}>
-                          <Trash2 className="size-4" />
-                        </Button>
+                        <ConfirmAction
+                          title="Delete condition?"
+                          description={`“${condition.label}” will be removed from the condition key for all branches. Existing patient markings will be kept.`}
+                          action="Delete condition"
+                          onConfirm={() => deleteCondition(condition.key)}
+                        >
+                          <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 hover:text-destructive"
+                            aria-label={`Delete ${condition.label}`} title="Delete condition" disabled={paletteBusy}>
+                            <Trash2 className="size-4" />
+                          </Button>
+                        </ConfirmAction>
                       )}
                     </div>
                   ))}
