@@ -9,10 +9,13 @@ import {
 } from "@/lib/dental/tooth-numbering"
 import {
   DENTAL_CHART_CONDITIONS,
+  customCondition,
   type DentalChartCondition,
   type DentalChartSurface,
 } from "@/lib/dental/chart-options"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
 import {
   Popover,
@@ -53,9 +56,7 @@ const surfaceLabels: Record<DentalChartSurface, string> = {
   occlusal: "Occlusal / incisal",
 }
 
-function getCondition(key: DentalChartCondition) {
-  return DENTAL_CHART_CONDITIONS.find((condition) => condition.key === key)
-}
+const paletteKey = "whitesmile.dental.conditions.v1"
 
 export function PatientDentalChart({ patientId }: { patientId: string }) {
   const [teeth, setTeeth] = useState<ToothEntry[]>([])
@@ -63,6 +64,44 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [editing, setEditing] = useState<EditingSurface | null>(null)
+  const [customKeys, setCustomKeys] = useState<string[]>([])
+  const conditions = useMemo(() => {
+    const keys = new Set([...customKeys, ...teeth.map(entry => entry.condition)])
+    return [...DENTAL_CHART_CONDITIONS, ...Array.from(keys, customCondition).filter(item => item !== null)]
+  }, [customKeys, teeth])
+  const getCondition = (key: DentalChartCondition) => conditions.find(item => item.key === key)
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(paletteKey) ?? "[]")
+      if (Array.isArray(saved)) setCustomKeys(saved.filter(key => customCondition(key)))
+    } catch {
+      toast.error("Could not load custom conditions from this browser.")
+    }
+  }, [])
+
+  function addCondition(form: HTMLFormElement) {
+    const data = new FormData(form)
+    const label = String(data.get("label")).trim().replace(/\s+/g, " ")
+    if (conditions.some(item => item.label.toLowerCase() === label.toLowerCase())) {
+      toast.error("That condition already exists.")
+      return
+    }
+    const item = customCondition(`custom:${data.get("color")}:${label}`)
+    if (!item) {
+      toast.error("Start with a letter or number and use a short condition name without special symbols.")
+      return
+    }
+    try {
+      const next = [...customKeys, item.key]
+      localStorage.setItem(paletteKey, JSON.stringify(next))
+      setCustomKeys(next)
+      form.reset()
+      toast.success("Condition added.")
+    } catch {
+      toast.error("Could not save the condition in this browser.")
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -212,7 +251,7 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
                                             Tooth {tooth} · {surfaceLabels[surface]}
                                           </p>
                                           <div className="max-h-64 space-y-0.5 overflow-y-auto">
-                                            {DENTAL_CHART_CONDITIONS.map((option) => (
+                                            {conditions.map((option) => (
                                               <button
                                                 key={option.key}
                                                 type="button"
@@ -259,13 +298,20 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
                   Condition key
                 </summary>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-                  {DENTAL_CHART_CONDITIONS.map((condition) => (
+                  {conditions.map((condition) => (
                     <div key={condition.key} className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="size-2.5 shrink-0 rounded-sm border border-foreground/10" style={{ backgroundColor: condition.color }} />
-                      <span>{condition.label}</span>
+                      <span className="break-words min-w-0">{condition.label}</span>
                     </div>
                   ))}
                 </div>
+                <form className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4"
+                  onSubmit={event => { event.preventDefault(); addCondition(event.currentTarget) }}>
+                  <Input name="label" aria-label="Condition name" placeholder="New condition name" required maxLength={48} className="max-w-xs" />
+                  <Input name="color" aria-label="Condition color" type="color" defaultValue="#0891b2" className="w-12 cursor-pointer p-1" />
+                  <Button type="submit" size="sm">Add condition</Button>
+                  <p className="w-full text-xs text-muted-foreground">Custom options stay in this browser. Charted findings are saved with the patient.</p>
+                </form>
               </details>
             </>
           )}

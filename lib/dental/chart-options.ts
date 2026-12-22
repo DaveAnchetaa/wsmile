@@ -35,4 +35,14 @@ export const DENTAL_CHART_CONDITIONS = [
   { key: "healthy", label: "Healthy / Sound", color: "#e5e7eb" },
 ] as const
 
-export type DentalChartCondition = (typeof DENTAL_CHART_CONDITIONS)[number]["key"]
+export type DentalChartCondition = (typeof DENTAL_CHART_CONDITIONS)[number]["key"] | `custom:${string}`
+
+// Keep saved surfaces readable even in browsers without the local palette.
+export function customCondition(key: unknown) {
+  if (typeof key !== "string") return null
+  const match = /^custom:(#[0-9a-f]{6}):([\p{L}\p{N}][\p{L}\p{M}\p{N} /&().,'+\-]{0,47})$/u.exec(key)
+  if (!match) return null
+  const [, color, label] = match
+  if (label !== label.trim() || DENTAL_CHART_CONDITIONS.some(item => item.label.toLowerCase() === label.toLowerCase())) return null
+  return { key: key as DentalChartCondition, color, label }
+}

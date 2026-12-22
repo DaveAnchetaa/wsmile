@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto"
 import {
   DENTAL_CHART_CONDITIONS,
+  customCondition,
   DENTAL_CHART_SURFACES,
   DENTAL_CHART_TOOTH_NUMBERS,
 } from "@/lib/dental/chart-options"
@@ -78,7 +79,7 @@ export async function PUT(
     if (typeof body.surface !== "string" || !surfaces.has(body.surface)) {
       return NextResponse.json({ success: false, error: "Invalid tooth surface." }, { status: 400 })
     }
-    if (body.condition !== null && (typeof body.condition !== "string" || !conditionKeys.has(body.condition))) {
+    if (body.condition !== null && (typeof body.condition !== "string" || (!conditionKeys.has(body.condition) && !customCondition(body.condition)))) {
       return NextResponse.json({ success: false, error: "Invalid tooth condition." }, { status: 400 })
     }
 
