@@ -3,13 +3,56 @@ import { supabaseAdmin } from "@/utils/supabase/server"
 import { NextResponse } from "next/server"
 import { requirePatientAdmin } from "../access"
 import { randomUUID } from "crypto"
-import { writeAuditLog } from "../../audit/write"
+import { and, eq, sql } from "drizzle-orm"
+import { db } from "@/index"
+import { clinicPatient, auditLogs } from "@/db/schema"
 import { MAX_IMAGE_UPLOAD_BYTES } from "@/app/lib/image-upload"
 
 const PATIENT_PHOTO_BUCKET = "patient-photos"
 const allowedSexes = new Set(["female", "male"])
 const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"])
 const maxPhotoSize = MAX_IMAGE_UPLOAD_BYTES
+
+// Keep PostgreSQL's full timestamp precision for the edit version.
+const profileColumns = {
+  id: clinicPatient.id, name: clinicPatient.name, email: clinicPatient.email,
+  phone: clinicPatient.phone, birthdate: clinicPatient.birthdate, sex: clinicPatient.sex,
+  occupation: clinicPatient.occupation, civil_status: clinicPatient.civilStatus,
+  branch: clinicPatient.branch, photo_path: clinicPatient.photoPath,
+  created_at: clinicPatient.createdAt, updated_at: sql<string>`${clinicPatient.updatedAt}::text`,
+}
+
+async function readProfile(id: string) {
+  const [profile] = await db.select(profileColumns).from(clinicPatient).where(eq(clinicPatient.id, id))
+  return profile
+}
+
+async function profileResponse({ photo_path, ...profile }: Awaited<ReturnType<typeof readProfile>>) {
+  let photoUrl: string | null = null
+  if (photo_path) {
+    try {
+      const { data } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).createSignedUrl(photo_path, 3600)
+      photoUrl = data?.signedUrl ?? null
+    } catch {
+      console.error("Patient photo preview unavailable")
+    }
+  }
+  return NextResponse.json({ success: true, data: { ...profile, photo_url: photoUrl } },
+    { headers: { "Cache-Control": "private, no-store" } })
+}
+
+async function removePhoto(path: string) {
+  try {
+    const { error } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([path])
+    if (error) throw error
+  } catch {
+    console.error("Patient photo cleanup failed")
+  }
+}
+
+function conflict() {
+  return NextResponse.json({ success: false, error: "This profile changed since you opened it. Reload the page before editing again." }, { status: 409 })
+}
 
 export async function GET(
   _request: Request,
@@ -20,43 +63,9 @@ export async function GET(
     if ("denied" in access) return access.denied
 
     const { id } = await params
-    const { data, error } = await supabaseAdmin
-      .from("clinic_patient")
-      .select("id, name, email, phone, birthdate, sex, occupation, civil_status, photo_path, branch, created_at")
-      .eq("id", id)
-      .maybeSingle()
-
-    if (error) throw error
-    if (!data) {
-      return NextResponse.json({ success: false, error: "Patient not found." }, { status: 404 })
-    }
-
-    let photoUrl: string | null = null
-    if (data.photo_path) {
-      const { data: signedPhoto, error: photoError } = await supabaseAdmin.storage
-        .from(PATIENT_PHOTO_BUCKET)
-        .createSignedUrl(data.photo_path, 60 * 60)
-      if (photoError) throw photoError
-      photoUrl = signedPhoto.signedUrl
-    }
-
-
-    return NextResponse.json({
-      success: true,
-      data: {
-        id: data.id,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        birthdate: data.birthdate,
-        sex: data.sex,
-        occupation: data.occupation,
-        civil_status: data.civil_status,
-        branch: data.branch,
-        created_at: data.created_at,
-        photo_url: photoUrl,
-      },
-    })
+    const data = await readProfile(id)
+    if (!data) return NextResponse.json({ success: false, error: "Patient not found." }, { status: 404 })
+    return profileResponse(data)
   } catch (error) {
     console.error("Unable to load standalone patient profile", error)
     return NextResponse.json(
@@ -118,10 +127,9 @@ export async function PATCH(
       return NextResponse.json({ success: false, error: "Patient photos must be 100 KB or smaller." }, { status: 400 })
     }
 
-    const { data: existing, error: lookupError } = await supabaseAdmin.from("clinic_patient")
-      .select("photo_path").eq("id", id).maybeSingle()
-    if (lookupError) throw lookupError
+    const existing = await readProfile(id)
     if (!existing) return NextResponse.json({ success: false, error: "Patient not found." }, { status: 404 })
+    if (formData.get("updated_at") !== existing.updated_at) return conflict()
 
     let photoPath = existing.photo_path as string | null
     if (photo) {
@@ -132,41 +140,38 @@ export async function PATCH(
       if (uploadError) throw uploadError
     }
 
-    const { data, error } = await supabaseAdmin.from("clinic_patient").update({
-      name, email, phone, birthdate, sex, occupation, civil_status: civilStatus, branch, photo_path: photoPath,
-    }).eq("id", id).select("id, name, email, phone, birthdate, sex, occupation, civil_status, photo_path, branch, created_at").single()
-    if (error) {
-      if (photo && photoPath) await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([photoPath])
-      throw error
-    }
-    await writeAuditLog({ actorId: access.userId, action: "PATCH", resource: "patient", recordId: data.id, recordName: data.name, branch: data.branch })
-    if (photo && existing.photo_path) {
-      const { error: removeError } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET).remove([existing.photo_path])
-      if (removeError) console.error("Unable to remove replaced patient photo", removeError)
-    }
+    const expected = { name, email, phone, birthdate, sex, occupation, civil_status: civilStatus, branch, photo_path: photoPath }
+    const saved = await db.transaction(async tx => {
+      const [changed] = await tx.update(clinicPatient).set({
+        name, email, phone, birthdate, sex, occupation, civilStatus, branch, photoPath,
+        updatedAt: sql`clock_timestamp()`,
+      }).where(and(
+        eq(clinicPatient.id, id),
+        sql`${clinicPatient.updatedAt} = ${existing.updated_at}::timestamptz`,
+      )).returning({ id: clinicPatient.id })
+      if (!changed) return null
 
-    let photoUrl: string | null = null
-    if (data.photo_path) {
-      const { data: signed, error: signError } = await supabaseAdmin.storage.from(PATIENT_PHOTO_BUCKET)
-        .createSignedUrl(data.photo_path, 60 * 60)
-      if (signError) throw signError
-      photoUrl = signed.signedUrl
+      const [row] = await tx.select(profileColumns).from(clinicPatient).where(eq(clinicPatient.id, id))
+      if (!row || Object.entries(expected).some(([key, value]) => row[key as keyof typeof expected] !== value)) {
+        throw new Error("Patient update did not match the submitted values.")
+      }
+      await tx.insert(auditLogs).values({
+        performedBy: access.userId, action: "Updated patient", resource: "patient",
+        recordId: id, recordName: row.name, branch: row.branch, status: "warning",
+      })
+      return row
+    }).catch(async error => {
+      if (photo && photoPath) await removePhoto(photoPath)
+      throw error
+    })
+    if (!saved) {
+      if (photo && photoPath) await removePhoto(photoPath)
+      return conflict()
     }
-    return NextResponse.json({ success: true, data: {
-      id: data.id,
-      name: data.name,
-      email: data.email,
-      phone: data.phone,
-      birthdate: data.birthdate,
-      sex: data.sex,
-      occupation: data.occupation,
-      civil_status: data.civil_status,
-      branch: data.branch,
-      created_at: data.created_at,
-      photo_url: photoUrl,
-    } })
-  } catch (error) {
-    console.error("Unable to update standalone patient profile", error)
+    if (photo && existing.photo_path) await removePhoto(existing.photo_path)
+    return profileResponse(saved)
+  } catch {
+    console.error("Unable to update standalone patient profile")
     return NextResponse.json({ success: false, error: "Unable to update patient profile." }, { status: 500 })
   }
 }

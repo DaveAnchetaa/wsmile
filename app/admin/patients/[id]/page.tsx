@@ -57,7 +57,17 @@ type PatientProfile = {
   civil_status: string | null
   branch: string
   photo_url: string | null
+  updated_at: string
   created_at: string
+}
+
+function profileFields(patient: PatientProfile) {
+  return {
+    name: patient.name, email: patient.email ?? "", phone: patient.phone ?? "",
+    birthdate: patient.birthdate ?? "", sex: patient.sex ?? "",
+    occupation: patient.occupation ?? "", civil_status: patient.civil_status ?? "",
+    branch: patient.branch,
+  }
 }
 
 type PatientAppointment = {
@@ -127,12 +137,6 @@ export default function StandalonePatientProfilePage() {
         }
         if (!active) return
         setPatient(profileResult.data)
-        setEditForm({
-          name: profileResult.data.name ?? "", email: profileResult.data.email ?? "", phone: profileResult.data.phone ?? "",
-          birthdate: profileResult.data.birthdate ?? "", sex: profileResult.data.sex ?? "female",
-          occupation: profileResult.data.occupation ?? "", civil_status: profileResult.data.civil_status ?? "",
-          branch: profileResult.data.branch || DEFAULT_ADMIN_BRANCH,
-        })
         const scheduleResponse = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" })
         const scheduleResult = await scheduleResponse.json()
         if (!scheduleResponse.ok) throw new Error(scheduleResult.error || "Unable to load patient appointments.")
@@ -141,7 +145,7 @@ export default function StandalonePatientProfilePage() {
       } catch (error) {
         if (!active) return
         console.error("Patient profile request failed", error)
-        setLoadError("")
+        setLoadError(error instanceof Error ? error.message : "Unable to load patient profile.")
         setPatient(null)
         setAppointments([])
       } finally {
@@ -215,6 +219,7 @@ export default function StandalonePatientProfilePage() {
     }
     setIsSavingProfile(true)
     const formData = new FormData()
+    formData.set("updated_at", patient.updated_at)
     Object.entries(editForm).forEach(([key, value]) => formData.set(key, value))
     try {
       if (photoFile) formData.set("photo", await compressImageToUploadLimit(photoFile))
@@ -222,7 +227,7 @@ export default function StandalonePatientProfilePage() {
       const result = await response.json()
       if (!response.ok || !result.data) throw new Error(result.error || "Unable to update patient profile.")
       setPatient(result.data)
-      setEditForm({ name: result.data.name, email: result.data.email ?? "", phone: result.data.phone ?? "", birthdate: result.data.birthdate ?? "", sex: result.data.sex ?? "female", occupation: result.data.occupation ?? "", civil_status: result.data.civil_status ?? "", branch: result.data.branch })
+      try { window.localStorage.setItem("patient-profile-refresh", String(Date.now())) } catch { /* Storage may be disabled. */ }
       setPhotoFile(null)
       setEditOpen(false)
       toast.success("Patient profile updated.")
@@ -346,7 +351,7 @@ export default function StandalonePatientProfilePage() {
                     </div>
                   </div>
                   <div className="flex flex-col gap-3 sm:items-end">
-                  <Button variant="outline" onClick={() => setEditOpen(true)}><Pencil className="size-4" /> Edit profile</Button>
+                  <Button variant="outline" onClick={() => { setEditForm(profileFields(patient)); setPhotoFile(null); setEditOpen(true) }}><Pencil className="size-4" /> Edit profile</Button>
                   <div className="grid gap-2 text-sm text-muted-foreground sm:min-w-64">
                     <span className="inline-flex items-center gap-2">
                       <Mail className="size-4" /> {patient.email || "Email not provided"}
@@ -368,13 +373,14 @@ export default function StandalonePatientProfilePage() {
                 </div>
               </Card>
 
-              <Dialog open={editOpen} onOpenChange={setEditOpen}>
+              <Dialog open={editOpen} onOpenChange={open => { if (!isSavingProfile) setEditOpen(open) }}>
                 <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
                   <DialogHeader>
                     <DialogTitle>Edit patient profile</DialogTitle>
                     <DialogDescription>Update this patient’s contact and profile information.</DialogDescription>
                   </DialogHeader>
-                  <form className="space-y-4" onSubmit={savePatientProfile}>
+                  <form onSubmit={savePatientProfile}>
+                    <fieldset className="space-y-4" disabled={isSavingProfile}>
                     <div className="grid gap-4 sm:grid-cols-2">
                       {([
                         ["name", "Full name", "text"], ["email", "Email", "email"], ["phone", "Phone number", "tel"], ["occupation", "Occupation", "text"],
@@ -443,7 +449,8 @@ export default function StandalonePatientProfilePage() {
                       <Input id="edit-patient-photo" type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => setPhotoFile(event.target.files?.[0] ?? null)} />
                       <p className="text-xs text-muted-foreground">JPEG, PNG, or WebP, up to 5 MB. Leave empty to keep the current photo.</p>
                     </div>
-                    <DialogFooter>
+                    </fieldset>
+                    <DialogFooter className="mt-4">
                       <Button type="button" variant="outline" onClick={() => setEditOpen(false)} disabled={isSavingProfile}>Cancel</Button>
                       <Button type="submit" disabled={isSavingProfile}>{isSavingProfile ? "Saving…" : "Save changes"}</Button>
                     </DialogFooter>

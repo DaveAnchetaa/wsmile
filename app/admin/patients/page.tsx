@@ -157,10 +157,17 @@ export default function PatientsPage() {
   useEffect(() => {
     const handleBranchStorage = (event: StorageEvent) => {
       if (event.key === ADMIN_BRANCH_KEY) setBranch(getAdminBranch())
+      if (event.key === "patient-profile-refresh") setRefreshKey(current => current + 1)
     }
-
+    const onRestore = (event: PageTransitionEvent) => {
+      if (event.persisted) setRefreshKey(current => current + 1)
+    }
+    window.addEventListener("pageshow", onRestore)
     window.addEventListener("storage", handleBranchStorage)
-    return () => window.removeEventListener("storage", handleBranchStorage)
+    return () => {
+      window.removeEventListener("storage", handleBranchStorage)
+      window.removeEventListener("pageshow", onRestore)
+    }
   }, [])
 
   useEffect(() => {
@@ -174,7 +181,7 @@ export default function PatientsPage() {
 
     const loadPatients = async () => {
       try {
-        const response = await fetch(`/api/admin/patient?${params.toString()}`)
+        const response = await fetch(`/api/admin/patient?${params.toString()}`, { cache: "no-store" })
         const result = await response.json()
         if (!response.ok || !Array.isArray(result.data) || !result.pagination) {
           throw new Error(result.error || "Unable to load patients.")
