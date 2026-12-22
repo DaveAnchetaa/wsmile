@@ -158,10 +158,11 @@ export const UseAuthStore = create<AuthState>((set) => ({
 
                 window.location.reload()
             } else {
-                toast.error(res.message)
+                toast.error(res.message || res.error || "Unable to verify your code.")
+                if (result.status === 401) window.location.replace("/")
             }
-        } catch (error: any) {
-            console.log(error)
+        } catch {
+            toast.error("Unable to reach the verification service. Please try again.")
         } finally {
             set({ isLoading: false })
         }
