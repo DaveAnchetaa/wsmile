@@ -23,7 +23,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import { toast } from "sonner"
-import { Check, LoaderCircle } from "lucide-react"
+import { Check, LoaderCircle, Trash2 } from "lucide-react"
 
 type ToothEntry = {
   id: string
@@ -65,20 +65,41 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
   const [error, setError] = useState("")
   const [editing, setEditing] = useState<EditingSurface | null>(null)
   const [customKeys, setCustomKeys] = useState<string[]>([])
-  const conditions = useMemo(() => {
-    const keys = new Set([...customKeys, ...teeth.map(entry => entry.condition)])
-    return [...DENTAL_CHART_CONDITIONS, ...Array.from(keys, customCondition).filter(item => item !== null)]
-  }, [customKeys, teeth])
-  const getCondition = (key: DentalChartCondition) => conditions.find(item => item.key === key)
+  const conditions = useMemo(() => [
+    ...DENTAL_CHART_CONDITIONS,
+    ...Array.from(new Set(customKeys), customCondition).filter(item => item !== null),
+  ], [customKeys])
+  // Historical markings retain their original color and label after removal.
+  const getCondition = (key: DentalChartCondition) => conditions.find(item => item.key === key) ?? customCondition(key)
 
   useEffect(() => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(paletteKey) ?? "[]")
-      if (Array.isArray(saved)) setCustomKeys(saved.filter(key => customCondition(key)))
-    } catch {
-      toast.error("Could not load custom conditions from this browser.")
+    function loadPalette(event?: StorageEvent) {
+      if (event?.key && event.key !== paletteKey) return
+      try {
+        const saved = JSON.parse(localStorage.getItem(paletteKey) ?? "[]")
+        if (Array.isArray(saved)) setCustomKeys(saved.filter(key => customCondition(key)))
+      } catch {
+        toast.error("Could not load custom conditions from this browser.")
+      }
     }
+    loadPalette()
+    window.addEventListener("storage", loadPalette)
+    return () => window.removeEventListener("storage", loadPalette)
   }, [])
+
+  function deleteCondition(key: DentalChartCondition) {
+    const item = customCondition(key)
+    if (!item || !customKeys.includes(key)) return
+    if (!window.confirm(`Delete “${item.label}” from this browser’s condition key? Existing patient markings will be kept.`)) return
+    try {
+      const next = customKeys.filter(value => value !== key)
+      localStorage.setItem(paletteKey, JSON.stringify(next))
+      setCustomKeys(next)
+      toast.success("Condition deleted.")
+    } catch {
+      toast.error("Could not delete the condition from this browser.")
+    }
+  }
 
   function addCondition(form: HTMLFormElement) {
     const data = new FormData(form)
@@ -302,6 +323,13 @@ export function PatientDentalChart({ patientId }: { patientId: string }) {
                     <div key={condition.key} className="flex items-center gap-2 text-xs text-muted-foreground">
                       <span className="size-2.5 shrink-0 rounded-sm border border-foreground/10" style={{ backgroundColor: condition.color }} />
                       <span className="break-words min-w-0">{condition.label}</span>
+                      {condition.key.startsWith("custom:") && (
+                        <Button type="button" variant="ghost" size="icon" className="size-8 shrink-0 hover:text-destructive"
+                          aria-label={`Delete ${condition.label}`} title="Delete condition"
+                          onClick={() => deleteCondition(condition.key)}>
+                          <Trash2 className="size-4" />
+                        </Button>
+                      )}
                     </div>
                   ))}
                 </div>
