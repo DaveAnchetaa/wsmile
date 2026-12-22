@@ -1,4 +1,5 @@
 "use client";
+import { useBranches } from "@/app/lib/branch-provider"
 
 import { useEffect, useState, type FormEvent } from "react";
 import { AppSidebar } from "@/components/app-sidebar";
@@ -85,12 +86,10 @@ const statusLabel = (status: OrderStatus) =>
   status.replace("_", " ").replace(/^./, (letter) => letter.toUpperCase());
 const capitalizeWords = (value: string) =>
   value.replace(/\b\w/g, (letter) => letter.toUpperCase());
-const branches = [
-  { label: "SM Branch", value: "sm" },
-  { label: "Gateway 1", value: "gateway" },
-];
+
 
 export default function OrdersPage() {
+  const branches = useBranches()
   const [orders, setOrders] = useState<Order[]>([]);
   const [inventoryItems, setInventoryItems] = useState<InventoryOption[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -258,7 +257,7 @@ export default function OrdersPage() {
                 </a>
               </Button>
               <h1 className="text-2xl font-bold">Purchase Orders</h1>
-              <p className="mt-1 text-muted-foreground">Track incoming supplies and distribute received stock to either branch.</p>
+              <p className="mt-1 text-muted-foreground">Track incoming supplies and distribute received stock to a branch.</p>
             </div>
             <Button
               className="bg-primary font-bold text-primary-foreground hover:bg-primary/90"
@@ -342,7 +341,7 @@ export default function OrdersPage() {
                     <TableCell>{order.sku || "-"}</TableCell>
                     <TableCell>{order.quantity}</TableCell>
                     <TableCell>{order.combined_quantity ?? 0} / {order.quantity}</TableCell>
-                    <TableCell>{order.branch ? capitalizeWords(order.branch) : "All branches"}</TableCell>
+                    <TableCell>{order.branch ? branches.find(item => item.value === order.branch)?.label ?? order.branch : "All branches"}</TableCell>
                     <TableCell>
                       <Badge
                         className={cn(

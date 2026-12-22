@@ -246,3 +246,8 @@ export const accountRelations = relations(account, ({ one }) => ({
     references: [user.id],
   }),
 }));
+
+export const clinicBranch = pgTable("clinic_branch", {
+  value: text("value").primaryKey(),
+  label: text("label").notNull(),
+}).enableRLS()

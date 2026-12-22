@@ -5,10 +5,10 @@ export const ADMIN_BRANCHES = [
   { label: "Gateway 1", value: "gateway" },
 ] as const
 
-export type AdminBranch = (typeof ADMIN_BRANCHES)[number]["value"]
+export type AdminBranch = string
 
 function isAdminBranch(value: string | null): value is AdminBranch {
-  return ADMIN_BRANCHES.some((branch) => branch.value === value)
+  return (value !== null && /^branch-[a-z0-9-]{1,60}$/.test(value)) || ADMIN_BRANCHES.some((branch) => branch.value === value)
 }
 
 export function getAdminBranch(): AdminBranch {

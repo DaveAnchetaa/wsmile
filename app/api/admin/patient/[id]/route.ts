@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { NextResponse } from "next/server"
 import { requirePatientAdmin } from "../access"
@@ -7,7 +8,6 @@ import { MAX_IMAGE_UPLOAD_BYTES } from "@/app/lib/image-upload"
 
 const PATIENT_PHOTO_BUCKET = "patient-photos"
 const allowedSexes = new Set(["female", "male"])
-const allowedBranches = new Set(["sm", "gateway"])
 const allowedPhotoTypes = new Set(["image/jpeg", "image/png", "image/webp"])
 const maxPhotoSize = MAX_IMAGE_UPLOAD_BYTES
 
@@ -99,7 +99,7 @@ export async function PATCH(
     if (!phone || !/^\d{1,32}$/.test(phone)) {
       return NextResponse.json({ success: false, error: "Phone number must contain 1 to 32 digits." }, { status: 400 })
     }
-    if (!allowedSexes.has(sex) || !allowedBranches.has(branch)) {
+    if (!allowedSexes.has(sex) || !await validBranch(branch)) {
       return NextResponse.json({ success: false, error: "Choose a valid sex and clinic branch." }, { status: 400 })
     }
     if (occupation && occupation.length > 120) {

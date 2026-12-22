@@ -8,6 +8,13 @@
       "when": 1797832059206,
       "tag": "0000_closed_fantastic_four",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797912668909,
+      "tag": "0001_clinic_branches",
+      "breakpoints": true
     }
   ]
 }

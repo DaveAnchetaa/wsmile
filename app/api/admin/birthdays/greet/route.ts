@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { Resend } from "resend"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../../patient/access"
@@ -31,7 +32,7 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null) as { patientId?: unknown; branch?: unknown } | null
   const patientId = typeof body?.patientId === "string" ? body.patientId.trim() : ""
   const branch = typeof body?.branch === "string" ? body.branch : ""
-  if (!patientId || !new Set(["sm", "gateway"]).has(branch)) {
+  if (!patientId || !await validBranch(branch)) {
     return NextResponse.json({ success: false, error: "Choose a patient and valid branch." }, { status: 400 })
   }
   if (!process.env.RESEND_API_KEY) {

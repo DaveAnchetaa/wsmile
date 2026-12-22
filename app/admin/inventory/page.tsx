@@ -1,4 +1,5 @@
 "use client"
+import { useBranches } from "@/app/lib/branch-provider"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import { useEffect, useState, type FormEvent } from "react"
@@ -77,6 +78,7 @@ const getInventoryStatus = (stock: number): InventoryItem["status"] => {
 const capitalizeWords = (value: string) => value.replace(/\b\w/g, (letter) => letter.toUpperCase())
 
 export default function InventoryPage() {
+  const branches = useBranches()
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([])
   const [branch, setBranch] = useState(() => getAdminBranch())
   const [pendingOrders, setPendingOrders] = useState(0)
@@ -212,7 +214,7 @@ export default function InventoryPage() {
             <div>
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">Inventory</h1>
               <p className="mt-1 text-sm text-muted-foreground">
-                Inventory for {branch === "sm" ? "SM Branch" : "Gateway 1"}.
+                Inventory for {branches.find(item => item.value === branch)?.label ?? branch}.
               </p>
             </div>
             <div className="flex items-center gap-3">

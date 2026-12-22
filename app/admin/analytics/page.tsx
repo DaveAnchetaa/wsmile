@@ -1,4 +1,5 @@
 "use client"
+import { useBranches } from "@/app/lib/branch-provider"
 import { useEffect, useState } from "react"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
@@ -71,6 +72,7 @@ const emptyAnalytics: AnalyticsData = {
 }
 
 export default function AnalyticsPage() {
+  const branches = useBranches()
   const [days, setDays] = useState(30)
   const [treatmentMetric, setTreatmentMetric] = useState<"volume" | "percentage">("volume")
   const [analytics, setAnalytics] = useState<AnalyticsData>(emptyAnalytics)
@@ -183,7 +185,7 @@ export default function AnalyticsPage() {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Reporting</p>
               <h1 className="mt-1 text-2xl font-semibold tracking-tight text-foreground">Advanced analytics</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Live data for the {branch === "sm" ? "SM Branch" : "Gateway 1"} clinic.</p>
+      <p className="mt-1 text-sm text-muted-foreground">Live data for the {branches.find(item => item.value === branch)?.label ?? branch} clinic.</p>
             </div>
             <div className="flex items-center gap-3">
               <Select value={String(days)} onValueChange={(value) => { setIsLoading(true); setDays(Number(value)) }}>

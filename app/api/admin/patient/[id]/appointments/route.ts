@@ -1,10 +1,10 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { randomUUID } from "crypto"
 import { NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { requirePatientAdmin } from "../../access"
 import { writeAuditLog } from "../../../audit/write"
 
-const branches = new Set(["sm", "gateway"])
 const appointmentStatuses = new Set(["pending", "confirmed", "in_progress", "completed", "cancelled", "rescheduled", "no_show"])
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -39,7 +39,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!appointmentDate || Number.isNaN(appointmentDate.valueOf()) || appointmentDate <= new Date()) {
       return NextResponse.json({ success: false, error: "Choose a future appointment date and time." }, { status: 400 })
     }
-    if (treatment.length < 2 || treatment.length > 120 || !branches.has(branch) || !dentistName || dentistName.length > 120) {
+    if (treatment.length < 2 || treatment.length > 120 || !await validBranch(branch) || !dentistName || dentistName.length > 120) {
       return NextResponse.json({ success: false, error: "Enter a valid dentist name, treatment, and branch." }, { status: 400 })
     }
     const { data: patient, error: patientError } = await supabaseAdmin.from("clinic_patient").select("id, name, branch").eq("id", id).maybeSingle()

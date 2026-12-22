@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest) {
     const monthEnd = params.get("monthEnd") ?? ""
     const previousStart = params.get("previousStart") ?? ""
     const previousEnd = params.get("previousEnd") ?? ""
-    if (!new Set(["sm", "gateway"]).has(branch) || [dateStart, dateEnd, monthStart, monthEnd, previousStart, previousEnd].some((value) => Number.isNaN(Date.parse(value)))) {
+    if (!await validBranch(branch) || [dateStart, dateEnd, monthStart, monthEnd, previousStart, previousEnd].some((value) => Number.isNaN(Date.parse(value)))) {
       return NextResponse.json({ success: false, error: "Choose a valid branch and date range." }, { status: 400 })
     }
 

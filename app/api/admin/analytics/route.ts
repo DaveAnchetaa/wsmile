@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
     if ("denied" in access) return access.denied
     const branch = request.nextUrl.searchParams.get("branch") ?? ""
     const days = Number(request.nextUrl.searchParams.get("days"))
-    if (!new Set(["sm", "gateway"]).has(branch) || ![30, 90, 180, 365].includes(days)) {
+    if (!await validBranch(branch) || ![30, 90, 180, 365].includes(days)) {
       return NextResponse.json({ success: false, error: "Choose a valid branch and reporting period." }, { status: 400 })
     }
 

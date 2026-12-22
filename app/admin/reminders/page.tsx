@@ -1,8 +1,10 @@
 "use client"
+import { useBranches } from "@/app/lib/branch-provider"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { CalendarClock, Check, Clock3, MailCheck, RefreshCw, Send } from "lucide-react"
 import { toast } from "sonner"
+import { ReminderEditor } from "./reminder-editor"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import { Badge } from "@/components/ui/badge"
@@ -11,7 +13,7 @@ import { Card } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
-import { ADMIN_BRANCHES, getAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
+import { getAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
 
 type ReminderAppointment = {
   id: string
@@ -26,6 +28,7 @@ const timeFormatter = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila"
 const dateFormatter = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", weekday: "long", month: "long", day: "numeric" })
 
 export default function RemindersPage() {
+  const branches = useBranches()
   const [branch, setBranch] = useState<AdminBranch>(() => getAdminBranch())
   const [appointments, setAppointments] = useState<ReminderAppointment[]>([])
   const [loading, setLoading] = useState(true)
@@ -98,12 +101,13 @@ export default function RemindersPage() {
               <h1 className="text-3xl font-semibold tracking-tight text-foreground">Email reminders</h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">Send each patient a personal reminder for tomorrow’s visit. You can send them right away or let the daily email run automatically.</p>
             </div>
+            <ReminderEditor disabled={sending} />
             <div className="flex flex-col gap-2 sm:items-end">
               <label htmlFor="reminder-branch" className="text-xs font-medium text-muted-foreground">Clinic branch</label>
               <Select value={branch} onValueChange={(value) => setBranch(value as AdminBranch)}>
                 <SelectTrigger id="reminder-branch" className="h-10 min-w-44 bg-card"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {ADMIN_BRANCHES.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
+                  {branches.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

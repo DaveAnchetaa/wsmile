@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { randomUUID } from "node:crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../../patient/access"
@@ -5,7 +6,6 @@ import { supabaseAdmin } from "@/utils/supabase/server"
 import { writeAuditLog } from "../../audit/write"
 
 const fail = (error: string, status = 400) => NextResponse.json({ success: false, error }, { status })
-const validBranch = (value: unknown): value is "sm" | "gateway" => value === "sm" || value === "gateway"
 type InventoryCatalogRow = { name: string; sku: string; category: string; stock_unit: string; branch: string }
 
 export async function GET() {
@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     const sku = typeof body.sku === "string" ? body.sku.trim() : ""
     const quantity = Number(body.quantity)
     const branch = body.branch
-    if (!sku || !Number.isInteger(quantity) || quantity < 1 || !validBranch(branch)) return fail("Choose an item, branch, and valid quantity.")
+    if (!sku || !Number.isInteger(quantity) || quantity < 1 || !await validBranch(branch)) return fail("Choose an item, branch, and valid quantity.")
     const { data: item, error: itemError } = await supabaseAdmin.from("inventory").select("name,sku").eq("sku", sku).eq("branch", branch).maybeSingle()
     if (itemError) throw itemError
     if (!item) return fail("That item is not available in the selected branch.", 404)

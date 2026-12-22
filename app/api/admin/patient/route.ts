@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { auth } from "@/app/lib/auth"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { randomUUID } from "crypto"
@@ -7,7 +8,6 @@ import { writeAuditLog } from "../audit/write"
 import { MAX_IMAGE_UPLOAD_BYTES } from "@/app/lib/image-upload"
 
 const allowedSexes = new Set(["female", "male"])
-const allowedBranches = new Set(["sm", "gateway"])
 const PATIENT_PHOTO_BUCKET = "patient-photos"
 const MAX_PATIENT_PHOTO_SIZE = MAX_IMAGE_UPLOAD_BYTES
 const ALLOWED_PATIENT_PHOTO_TYPES = new Set(["image/jpeg", "image/png", "image/webp"])
@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     const requestedPage = Number(request.nextUrl.searchParams.get("page"))
     const requestedLimit = Number(request.nextUrl.searchParams.get("limit"))
     const branch = request.nextUrl.searchParams.get("branch")
-    if (!branch || !allowedBranches.has(branch)) {
+    if (!branch || !await validBranch(branch)) {
       return NextResponse.json({ success: false, error: "Choose a valid clinic branch." }, { status: 400 })
     }
 
@@ -156,7 +156,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, error: "Choose a valid civil status." }, { status: 400 })
     }
 
-    if (!allowedBranches.has(branch)) {
+    if (!await validBranch(branch)) {
       return NextResponse.json({ success: false, error: "Choose a valid clinic branch." }, { status: 400 })
     }
 

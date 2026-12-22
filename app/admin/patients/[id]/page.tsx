@@ -1,4 +1,5 @@
 "use client"
+import { useBranches } from "@/app/lib/branch-provider"
 
 import { useEffect, useMemo, useState, type FormEvent } from "react"
 import { useParams } from "next/navigation"
@@ -42,7 +43,7 @@ import {
   SidebarProvider,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { ADMIN_BRANCHES, ADMIN_BRANCH_KEY, DEFAULT_ADMIN_BRANCH, getAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
+import { ADMIN_BRANCH_KEY, DEFAULT_ADMIN_BRANCH, getAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
 import { formatStatus } from "@/lib/utils"
 
 type PatientProfile = {
@@ -82,13 +83,7 @@ const statusClass: Record<string, string> = {
   no_show: "border-slate-200 bg-slate-100 text-slate-700",
 }
 
-function branchLabel(value: string) {
-  return ADMIN_BRANCHES.find((branch) => branch.value === value)?.label ?? value
-}
 
-function isAdminBranch(value: string): value is AdminBranch {
-  return ADMIN_BRANCHES.some((branch) => branch.value === value)
-}
 
 function dateValue(value: string) {
   const [year, month, day] = value.split("-").map(Number)
@@ -96,6 +91,8 @@ function dateValue(value: string) {
 }
 
 export default function StandalonePatientProfilePage() {
+  const branches = useBranches()
+  const branchLabel = (value: string) => branches.find(item => item.value === value)?.label ?? value
   const { id } = useParams<{ id: string }>()
   const [patient, setPatient] = useState<PatientProfile | null>(null)
   const [appointments, setAppointments] = useState<PatientAppointment[]>([])
@@ -134,7 +131,7 @@ export default function StandalonePatientProfilePage() {
           name: profileResult.data.name ?? "", email: profileResult.data.email ?? "", phone: profileResult.data.phone ?? "",
           birthdate: profileResult.data.birthdate ?? "", sex: profileResult.data.sex ?? "female",
           occupation: profileResult.data.occupation ?? "", civil_status: profileResult.data.civil_status ?? "",
-          branch: isAdminBranch(profileResult.data.branch) ? profileResult.data.branch : DEFAULT_ADMIN_BRANCH,
+          branch: profileResult.data.branch || DEFAULT_ADMIN_BRANCH,
         })
         const scheduleResponse = await fetch(`/api/admin/patient/${encodeURIComponent(id)}/appointments`, { cache: "no-store" })
         const scheduleResult = await scheduleResponse.json()
@@ -436,7 +433,7 @@ export default function StandalonePatientProfilePage() {
                         <Select value={editForm.branch} onValueChange={(branch) => setEditForm((current) => ({ ...current, branch }))}>
                           <SelectTrigger id="edit-patient-branch" className="w-full"><SelectValue placeholder="Choose clinic branch" /></SelectTrigger>
                           <SelectContent>
-                            {ADMIN_BRANCHES.map((branch) => <SelectItem key={branch.value} value={branch.value}>{branch.label}</SelectItem>)}
+                            {branches.map((branch) => <SelectItem key={branch.value} value={branch.value}>{branch.label}</SelectItem>)}
                           </SelectContent>
                         </Select>
                       </div>

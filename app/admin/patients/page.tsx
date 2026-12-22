@@ -1,4 +1,5 @@
 "use client"
+import { useBranches } from "@/app/lib/branch-provider"
 
 import { useEffect, useRef, useState, type FormEvent } from "react"
 import { addMonths, format, isValid, parseISO } from "date-fns"
@@ -45,7 +46,6 @@ import {
 } from "@/components/ui/table"
 import { TableSkeletonRows } from "@/components/admin/table-skeleton-rows"
 import {
-  ADMIN_BRANCHES,
   ADMIN_BRANCH_KEY,
   getAdminBranch,
   type AdminBranch,
@@ -66,9 +66,6 @@ type PatientRecord = {
 
 type BirthdayPatient = { id: string; name: string; birthdate: string; phone: string | null; email: string | null }
 
-function branchLabel(value: string) {
-  return ADMIN_BRANCHES.find((branch) => branch.value === value)?.label ?? value
-}
 
 const sexLabels: Record<string, string> = {
   female: "Female",
@@ -76,6 +73,8 @@ const sexLabels: Record<string, string> = {
 }
 
 export default function PatientsPage() {
+  const branches = useBranches()
+  const branchLabel = (value: string) => branches.find(item => item.value === value)?.label ?? value
   const [branch, setBranch] = useState<AdminBranch>(() => getAdminBranch())
   const [patients, setPatients] = useState<PatientRecord[]>([])
   const [search, setSearch] = useState("")

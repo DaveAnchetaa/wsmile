@@ -1,3 +1,5 @@
+import { BranchProvider } from "@/app/lib/branch-provider"
+import { listBranches } from "@/app/lib/branches-server"
 import { SigninForm } from "@/components/auth/signin-form"
 import { headers } from "next/headers"
 import { notFound, redirect } from "next/navigation"
@@ -25,8 +27,8 @@ export default async function SignupPage({ children }: { children: React.ReactNo
     }
 
     return (
-        <div>
+        <BranchProvider branches={await listBranches()}>
             {children}
-        </div>
+        </BranchProvider>
     )
 }

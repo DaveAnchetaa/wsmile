@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../../../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
@@ -11,7 +12,7 @@ export async function POST(request: NextRequest) {
     if ("denied" in access) return access.denied
     const body = await request.json()
     const quantity = Number(body.quantity)
-    if (typeof body.orderId !== "string" || (body.branch !== "sm" && body.branch !== "gateway") || !Number.isInteger(quantity) || quantity < 1) return fail("Choose a destination branch and valid quantity.")
+    if (typeof body.orderId !== "string" || !await validBranch(body.branch) || !Number.isInteger(quantity) || quantity < 1) return fail("Choose a destination branch and valid quantity.")
     const { data: order, error: orderError } = await supabaseAdmin.from("inventory_order").select("*").eq("id", body.orderId).maybeSingle()
     if (orderError) throw orderError
     if (!order || order.status !== "received" || !order.sku) return fail("Only received orders with a catalog SKU can be combined.", 409)

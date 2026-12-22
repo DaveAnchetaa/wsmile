@@ -1,10 +1,10 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { randomUUID } from "crypto"
 import { NextRequest, NextResponse } from "next/server"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { writeAuditLog } from "../audit/write"
 import { requirePatientAdmin } from "../patient/access"
 
-const validBranches = new Set(["sm", "gateway"])
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     const branch = request.nextUrl.searchParams.get("branch") ?? ""
     const from = request.nextUrl.searchParams.get("from") ?? ""
     const to = request.nextUrl.searchParams.get("to") ?? ""
-    if (!validBranches.has(branch) || Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) {
+    if (!await validBranch(branch) || Number.isNaN(Date.parse(from)) || Number.isNaN(Date.parse(to))) {
       return NextResponse.json({ success: false, error: "Choose a valid branch and calendar range." }, { status: 400 })
     }
     const [{ data: patients, error: patientsError }, { data: appointments, error: appointmentsError }] = await Promise.all([
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     const treatment = typeof body?.treatment === "string" ? body.treatment.trim() : ""
     const branch = typeof body?.branch === "string" ? body.branch : ""
     const appointmentDate = typeof body?.appointmentDate === "string" ? new Date(body.appointmentDate) : null
-    if (!patientId || !dentistName || dentistName.length > 120 || treatment.length < 2 || treatment.length > 120 || !validBranches.has(branch)
+    if (!patientId || !dentistName || dentistName.length > 120 || treatment.length < 2 || treatment.length > 120 || !await validBranch(branch)
       || !appointmentDate || Number.isNaN(appointmentDate.valueOf()) || appointmentDate <= new Date()) {
       return NextResponse.json({ success: false, error: "Enter a patient, dentist, treatment, branch, and future appointment time." }, { status: 400 })
     }

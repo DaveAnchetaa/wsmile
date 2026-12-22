@@ -1,3 +1,4 @@
+import { validBranch } from "@/app/lib/branches-server"
 import { NextRequest, NextResponse } from "next/server"
 import { requirePatientAdmin } from "../patient/access"
 import { supabaseAdmin } from "@/utils/supabase/server"
@@ -8,7 +9,7 @@ export async function GET(request: NextRequest) {
     if ("denied" in access) return access.denied
 
     const branch = request.nextUrl.searchParams.get("branch") ?? ""
-    if (!new Set(["sm", "gateway"]).has(branch)) {
+    if (!await validBranch(branch)) {
       return NextResponse.json({ success: false, error: "Choose a valid branch." }, { status: 400 })
     }
 

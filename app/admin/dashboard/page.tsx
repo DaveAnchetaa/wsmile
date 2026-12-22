@@ -1,4 +1,5 @@
 "use client"
+import { BranchPicker } from "./branch-picker"
 import { AppSidebar } from "@/components/app-sidebar"
 import { NavUser } from "@/components/nav-user"
 import {
@@ -8,7 +9,7 @@ import {
 } from "@/components/ui/sidebar"
 import { UseAuthStore } from "../../state/use-auth-store"
 import { useEffect, useState } from "react"
-import { ADMIN_BRANCHES, ADMIN_BRANCH_KEY, getAdminBranch, persistAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
+import { ADMIN_BRANCH_KEY, getAdminBranch, persistAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -21,7 +22,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { ArrowLeftRight, ListFilter } from "lucide-react"
+import { ListFilter } from "lucide-react"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useInitials } from "@/hooks/use-initials"
 import { useRouter } from "next/navigation"
@@ -202,16 +203,7 @@ export default function Page() {
             </p>
             <p className="mt-1 text-xs text-muted-foreground">Live clinic activity for {format(selectedDate, "MMMM d, yyyy")}.</p>
           </div>
-            <Button
-              type="button"
-              variant="outline"
-              aria-label={`Current branch: ${ADMIN_BRANCHES.find((option) => option.value === branch)?.label}. Switch to ${ADMIN_BRANCHES.find((option) => option.value !== branch)?.label}.`}
-              onClick={() => handleBranchChange(branch === "sm" ? "gateway" : "sm")}
-              className="mx-auto gap-2 bg-card md:mx-0 md:justify-self-start"
-            >
-              <span>{ADMIN_BRANCHES.find((option) => option.value === branch)?.label}</span>
-              <ArrowLeftRight className="size-4 text-muted-foreground" />
-            </Button>
+            <BranchPicker value={branch} onChange={handleBranchChange} />
           <div className="hidden md:block" aria-hidden="true" />
         </div>
 
