@@ -252,3 +252,9 @@ export const clinicBranch = pgTable("clinic_branch", {
   value: text("value").primaryKey(),
   label: text("label").notNull(),
 }).enableRLS()
+
+export const appointmentReminderTemplate = pgTable("appointment_reminder_template", {
+  branch: text("branch").primaryKey(),
+  template: jsonb("template").$type<import("../lib/reminder-template").ReminderTemplate>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}).enableRLS()

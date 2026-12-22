@@ -1,7 +1,7 @@
 "use client"
 import { useBranches } from "@/app/lib/branch-provider"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { CalendarClock, Check, Clock3, MailCheck, RefreshCw, Send } from "lucide-react"
 import { toast } from "sonner"
 import { ReminderEditor } from "./reminder-editor"
@@ -13,7 +13,7 @@ import { Card } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
-import { getAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
+import { getAdminBranch, persistAdminBranch, type AdminBranch } from "@/app/lib/admin-branch"
 
 type ReminderAppointment = {
   id: string
@@ -28,8 +28,21 @@ const timeFormatter = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila"
 const dateFormatter = new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", weekday: "long", month: "long", day: "numeric" })
 
 export default function RemindersPage() {
-  const branches = useBranches()
   const [branch, setBranch] = useState<AdminBranch>(() => getAdminBranch())
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => { if (event.key === "branch") setBranch(getAdminBranch()) }
+    window.addEventListener("storage", onStorage)
+    return () => window.removeEventListener("storage", onStorage)
+  }, [])
+
+  return <BranchReminders key={branch} branch={branch} onChange={value => {
+    persistAdminBranch(value)
+    setBranch(value)
+  }} />
+}
+
+function BranchReminders({ branch, onChange }: { branch: string; onChange: (value: string) => void }) {
+  const branches = useBranches()
   const [appointments, setAppointments] = useState<ReminderAppointment[]>([])
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
@@ -37,33 +50,34 @@ export default function RemindersPage() {
   const [skippedCount, setSkippedCount] = useState(0)
   const [failedCount, setFailedCount] = useState(0)
 
-  const loadAppointments = useCallback(async () => {
-    setLoading(true)
-    try {
-      const response = await fetch(`/api/admin/reminders?branch=${branch}`, { cache: "no-store" })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error || "Could not load reminders.")
-      setAppointments(result.appointments)
-      setSentCount(null)
-      setSkippedCount(0)
-      setFailedCount(0)
-    } catch (error) {
-      console.error("Appointment reminders request failed", error)
-      setAppointments([])
-      setSentCount(null)
-      setSkippedCount(0)
-      setFailedCount(0)
-    } finally {
-      setLoading(false)
-    }
-  }, [branch])
-
-  useEffect(() => { void loadAppointments() }, [loadAppointments])
+  const [refreshKey, setRefreshKey] = useState(0)
   useEffect(() => {
-    const onStorage = (event: StorageEvent) => { if (event.key === "branch") setBranch(getAdminBranch()) }
-    window.addEventListener("storage", onStorage)
-    return () => window.removeEventListener("storage", onStorage)
-  }, [])
+    const controller = new AbortController()
+    const { signal } = controller
+    async function loadAppointments() {
+      try {
+        const response = await fetch(`/api/admin/reminders?branch=${branch}`, { cache: "no-store", signal })
+        const result = await response.json()
+        if (signal.aborted) return
+        if (!response.ok) throw new Error(result.error || "Could not load reminders.")
+        setAppointments(result.appointments)
+        setSentCount(null)
+        setSkippedCount(0)
+        setFailedCount(0)
+      } catch (error) {
+        if (signal.aborted) return
+        console.error("Appointment reminders request failed", error)
+        setAppointments([])
+        setSentCount(null)
+        setSkippedCount(0)
+        setFailedCount(0)
+      } finally {
+        if (!signal.aborted) setLoading(false)
+      }
+    }
+    void loadAppointments()
+    return () => controller.abort()
+  }, [branch, refreshKey])
 
   const appointmentDate = useMemo(() => appointments[0] ? dateFormatter.format(new Date(appointments[0].appointment_date)) : "Tomorrow", [appointments])
 
@@ -101,10 +115,10 @@ export default function RemindersPage() {
               <h1 className="text-3xl font-semibold tracking-tight text-foreground">Email reminders</h1>
               <p className="mt-2 text-sm leading-6 text-muted-foreground">Send each patient a personal reminder for tomorrow’s visit. You can send them right away or let the daily email run automatically.</p>
             </div>
-            <ReminderEditor disabled={sending} />
+            <ReminderEditor disabled={sending} branch={branch} label={branches.find(item => item.value === branch)?.label ?? branch} />
             <div className="flex flex-col gap-2 sm:items-end">
               <label htmlFor="reminder-branch" className="text-xs font-medium text-muted-foreground">Clinic branch</label>
-              <Select value={branch} onValueChange={(value) => setBranch(value as AdminBranch)}>
+              <Select value={branch} onValueChange={onChange} disabled={sending}>
                 <SelectTrigger id="reminder-branch" className="h-10 min-w-44 bg-card"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {branches.map((item) => <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>)}
@@ -143,7 +157,7 @@ export default function RemindersPage() {
           <section>
             <div className="mb-3 flex items-center justify-between gap-3">
               <div><h2 className="text-lg font-semibold">Tomorrow’s appointments</h2><p className="mt-1 text-sm text-muted-foreground">Cancelled, completed, and missed visits are excluded.</p></div>
-              <Button variant="outline" size="sm" onClick={() => void loadAppointments()} disabled={loading} className="gap-2"><RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />Refresh</Button>
+              <Button variant="outline" size="sm" onClick={() => { setLoading(true); setRefreshKey(current => current + 1) }} disabled={loading} className="gap-2"><RefreshCw className={`size-3.5 ${loading ? "animate-spin" : ""}`} />Refresh</Button>
             </div>
             <Card className="overflow-hidden p-0">
               {loading ? <div className="space-y-3 p-6"><div className="h-5 w-48 animate-pulse rounded bg-muted" /><div className="h-14 animate-pulse rounded-lg bg-muted/70" /><div className="h-14 animate-pulse rounded-lg bg-muted/70" /></div> : appointments.length === 0 ? (

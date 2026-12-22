@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/app/lib/auth"
 import { getTomorrowAppointments, sendPatientReminders, type ClinicBranch } from "@/app/lib/appointment-reminders"
 import { headers } from "next/headers"
-import { loadReminderTemplate, saveReminderTemplate } from "@/app/lib/reminder-template-store"
+import { loadReminderTemplates, saveReminderTemplate } from "@/app/lib/reminder-template-store"
 import { parseReminder } from "@/lib/reminder-template"
 
 async function requireAdmin() {
@@ -16,15 +16,16 @@ async function requireAdmin() {
 export async function GET(request: NextRequest) {
   const access = await requireAdmin()
   if ("response" in access) return access.response
+  const branch = request.nextUrl.searchParams.get("branch") ?? ""
+  if (!await validBranch(branch)) return NextResponse.json({ error: "Choose a valid clinic branch." }, { status: 400 })
   if (request.nextUrl.searchParams.has("template")) {
     try {
-      return NextResponse.json(await loadReminderTemplate())
+      const templates = await loadReminderTemplates([branch])
+      return NextResponse.json(templates.get(branch), { headers: { "Cache-Control": "private, no-store" } })
     } catch {
       return NextResponse.json({ error: "Unable to load template." }, { status: 500 })
     }
   }
-  const branch = request.nextUrl.searchParams.get("branch") ?? ""
-  if (!await validBranch(branch)) return NextResponse.json({ error: "Choose a valid clinic branch." }, { status: 400 })
   try {
     const appointments = await getTomorrowAppointments(branch as ClinicBranch)
     return NextResponse.json({ appointments, date: appointments[0]?.appointment_date ?? null })
@@ -37,10 +38,12 @@ export async function GET(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   const access = await requireAdmin()
   if ("response" in access) return access.response
+  const branch = request.nextUrl.searchParams.get("branch") ?? ""
+  if (!await validBranch(branch)) return NextResponse.json({ error: "Choose a valid clinic branch." }, { status: 400 })
   const template = parseReminder(await request.json().catch(() => null))
   if (!template) return NextResponse.json({ error: "Invalid template." }, { status: 400 })
   try {
-    await saveReminderTemplate(template)
+    await saveReminderTemplate(branch, template)
     return NextResponse.json(template)
   } catch {
     return NextResponse.json({ error: "Unable to save template." }, { status: 500 })

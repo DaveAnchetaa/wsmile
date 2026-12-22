@@ -2,7 +2,7 @@ import { headers } from "next/headers"
 import { auth } from "@/app/lib/auth"
 import { db } from "@/index"
 import { and, eq, notExists } from "drizzle-orm"
-import { clinicBranch, clinicPatient, clinicAppointment, inventory, inventoryOrder } from "@/db/schema"
+import { appointmentReminderTemplate, clinicBranch, clinicPatient, clinicAppointment, inventory, inventoryOrder } from "@/db/schema"
 
 export async function DELETE(request: Request) {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -14,13 +14,17 @@ export async function DELETE(request: Request) {
     return Response.json({ error: "Only custom branches can be deleted." }, { status: 400 })
   }
 
-  const [removed] = await db.delete(clinicBranch).where(and(
-    eq(clinicBranch.value, value),
-    notExists(db.select({ id: clinicPatient.id }).from(clinicPatient).where(eq(clinicPatient.branch, value))),
-    notExists(db.select({ id: clinicAppointment.id }).from(clinicAppointment).where(eq(clinicAppointment.branch, value))),
-    notExists(db.select({ id: inventory.id }).from(inventory).where(eq(inventory.branch, value))),
-    notExists(db.select({ id: inventoryOrder.id }).from(inventoryOrder).where(eq(inventoryOrder.branch, value))),
-  )).returning()
+  const removed = await db.transaction(async tx => {
+    const [deleted] = await tx.delete(clinicBranch).where(and(
+      eq(clinicBranch.value, value),
+      notExists(tx.select({ id: clinicPatient.id }).from(clinicPatient).where(eq(clinicPatient.branch, value))),
+      notExists(tx.select({ id: clinicAppointment.id }).from(clinicAppointment).where(eq(clinicAppointment.branch, value))),
+      notExists(tx.select({ id: inventory.id }).from(inventory).where(eq(inventory.branch, value))),
+      notExists(tx.select({ id: inventoryOrder.id }).from(inventoryOrder).where(eq(inventoryOrder.branch, value))),
+    )).returning()
+    if (deleted) await tx.delete(appointmentReminderTemplate).where(eq(appointmentReminderTemplate.branch, value))
+    return deleted
+  })
   if (!removed) {
     const [existing] = await db.select().from(clinicBranch).where(eq(clinicBranch.value, value))
     if (existing) return Response.json({ error: "This branch still has patients, appointments, inventory or orders. Only empty branches can be deleted." }, { status: 409 })

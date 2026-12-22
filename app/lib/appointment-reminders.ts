@@ -1,4 +1,4 @@
-import { loadReminderTemplate } from "./reminder-template-store"
+import { loadReminderTemplates } from "./reminder-template-store"
 import { patientReminderEmailHtml } from "@/lib/reminder-template"
 import { supabaseAdmin } from "@/utils/supabase/server"
 import { Resend } from "resend"
@@ -71,19 +71,21 @@ export async function getTomorrowAppointments(branch?: ClinicBranch) {
 
 export async function sendPatientReminders(appointments: ReminderAppointment[]) {
   if (!process.env.RESEND_API_KEY) throw new Error("Email delivery is not configured. Add RESEND_API_KEY to the server environment.")
-  const template = await loadReminderTemplate()
+  const templates = await loadReminderTemplates(appointments.map(appointment => appointment.branch))
   const resend = new Resend(process.env.RESEND_API_KEY)
   const byPatient = new Map<string, ReminderAppointment[]>()
   for (const appointment of appointments) {
-    const visits = byPatient.get(appointment.patient.id) ?? []
+    const key = JSON.stringify([appointment.branch, appointment.patient.id])
+    const visits = byPatient.get(key) ?? []
     visits.push(appointment)
-    byPatient.set(appointment.patient.id, visits)
+    byPatient.set(key, visits)
   }
 
   let sent = 0
   let skipped = 0
   const failed: string[] = []
   for (const visits of byPatient.values()) {
+    const template = templates.get(visits[0].branch)!
     const patient = visits[0].patient
     if (!patient.email?.trim()) {
       skipped++
