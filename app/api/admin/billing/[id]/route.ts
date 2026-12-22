@@ -11,7 +11,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const access = await requirePatientAdmin()
     if ("denied" in access) return access.denied
     const { id } = await params
-    const body = await request.json().catch(() => null) as { bill?: unknown; status?: unknown; payment_method?: unknown } | null
+    const body = await request.json().catch(() => null) as { bill?: unknown; status?: unknown; payment_method?: unknown; other_method?: unknown } | null
     const bill = body?.bill === null || body?.bill === "" ? null : Number(body?.bill)
     const status = typeof body?.status === "string" ? body.status : ""
     const paymentMethod = typeof body?.payment_method === "string" ? body.payment_method : ""
@@ -21,8 +21,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (status === "paid" && (bill === null || paymentMethod === "unpaid")) {
       return NextResponse.json({ success: false, error: "Enter the amount and payment method before marking the invoice paid." }, { status: 400 })
     }
+    const otherMethod = typeof body?.other_method === "string" ? body.other_method.trim() : ""
+    if (paymentMethod === "other" && (!otherMethod || otherMethod.length > 80 || /[\r\n]/.test(otherMethod))) {
+      return NextResponse.json({ success: false, error: "Specify a payment method of up to 80 characters." }, { status: 400 })
+    }
+    const recordedMethod = paymentMethod === "other" ? `Other: ${otherMethod}` : paymentMethod
     const { data: invoice, error } = await supabaseAdmin.from("clinic_billing")
-      .update({ bill, status, payment_method: paymentMethod, updated_at: new Date().toISOString() })
+      .update({ bill, status, payment_method: recordedMethod, updated_at: new Date().toISOString() })
       .eq("id", id).select("id, appointment_id, bill, status, payment_method, created_at, updated_at").maybeSingle()
     if (error) throw error
     if (!invoice) return NextResponse.json({ success: false, error: "Invoice not found." }, { status: 404 })

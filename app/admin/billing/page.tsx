@@ -87,6 +87,7 @@ const paymentMethodOptions = [
 ]
 
 function normalizePaymentMethod(value: string | null | undefined) {
+  if (value?.startsWith("Other: ")) return "other"
   const normalized = value?.toLowerCase().replace(/[^a-z]/g, "") ?? ""
   if (normalized.includes("unpaid") || normalized.includes("notrecorded")) return "unpaid"
   if (normalized.includes("gcash")) return "gcash"
@@ -99,6 +100,7 @@ function normalizePaymentMethod(value: string | null | undefined) {
 }
 
 function paymentMethodLabel(value: string | null | undefined) {
+  if (value?.startsWith("Other: ")) return value
   const normalized = normalizePaymentMethod(value)
   return paymentMethodOptions.find((option) => option.value === normalized)?.label ?? "Other"
 }
@@ -120,6 +122,7 @@ export default function BillingPage() {
   const [editAmount, setEditAmount] = useState("")
   const [editStatus, setEditStatus] = useState("pending")
   const [editPaymentMethod, setEditPaymentMethod] = useState("unpaid")
+  const [otherMethod, setOtherMethod] = useState("")
   const [createDialogOpen, setCreateDialogOpen] = useState(false)
   const [newAppointmentId, setNewAppointmentId] = useState("")
   const [newAmount, setNewAmount] = useState("")
@@ -170,12 +173,18 @@ export default function BillingPage() {
     setEditingInvoiceId(invoice.id)
     setEditAmount(invoice.bill === null ? "" : String(invoice.bill))
     setEditStatus(invoice.status?.toLowerCase() || "pending")
-    setEditPaymentMethod(normalizePaymentMethod(invoice.payment_method))
+    const method = normalizePaymentMethod(invoice.payment_method)
+    setEditPaymentMethod(method)
+    setOtherMethod(method === "other" ? (invoice.payment_method ?? "").replace(/^other(?::\s*|$)/i, "") : "")
   }
 
   const saveInvoice = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!editingInvoiceId) return
+    if (editPaymentMethod === "other" && !otherMethod.trim()) {
+      toast.error("Enter the payment method.")
+      return
+    }
     if (editStatus === "paid" && !editAmount.trim()) {
       toast.error("Enter the amount before marking this invoice paid.")
       return
@@ -190,7 +199,12 @@ export default function BillingPage() {
       const response = await fetch(`/api/admin/billing/${encodeURIComponent(editingInvoiceId)}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bill: editAmount.trim() ? Number(editAmount) : null, status: editStatus, payment_method: editPaymentMethod }),
+        body: JSON.stringify({
+          bill: editAmount.trim() ? Number(editAmount) : null,
+          status: editStatus,
+          payment_method: editPaymentMethod,
+          other_method: editPaymentMethod === "other" ? otherMethod.trim() : undefined,
+        }),
       })
       const result = await response.json()
       if (!response.ok || !result.data) throw new Error(result.error || "Unable to update invoice.")
@@ -615,6 +629,19 @@ export default function BillingPage() {
                     </SelectContent>
                   </Select>
                 </label>
+                {editPaymentMethod === "other" && (
+                  <div className="space-y-1.5">
+                    <Label htmlFor="invoice-other-method">Specify payment method</Label>
+                    <Input
+                      id="invoice-other-method"
+                      placeholder="e.g. Maya or PayPal"
+                      value={otherMethod}
+                      onChange={event => setOtherMethod(event.target.value)}
+                      maxLength={80}
+                      required
+                    />
+                  </div>
+                )}
               </div>
               <DialogFooter className="mt-6">
                 <Button type="submit" disabled={isSaving} className="bg-primary text-primary-foreground hover:bg-primary/90">
